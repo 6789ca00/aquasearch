@@ -27,8 +27,7 @@
   gap: 8px;
 }
 
-.filter-button,
-.sort-button {
+.filter-button {
   height: 34px;
   padding: 0 12px;
   border: 1px solid #ddd;
@@ -39,14 +38,9 @@
   cursor: pointer;
 }
 
-.filter-button:hover,
-.sort-button:hover {
+.filter-button:hover {
   border-color: #bbb;
   background: #fafafa;
-}
-
-.sort-button {
-  margin-left: 4px;
 }
 
 .result-message {

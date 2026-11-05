@@ -246,8 +246,7 @@
     width: 100%;
   }
 
-  .filter-button,
-  .sort-button {
+  .filter-button {
     flex: 1;
   }
 }

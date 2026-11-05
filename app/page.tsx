@@ -11,6 +11,7 @@ type Product = {
   status: "on_sale" | "sold_out";
   product_url: string;
   image_url: string;
+  category_ids: number[];
   shops: {
     name: string;
   };

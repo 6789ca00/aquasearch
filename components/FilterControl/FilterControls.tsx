@@ -1,7 +1,7 @@
 "use client";
 
 import StatusFilter from "./StatusFilter";
-import ShopFilter from "./ShopFilter";
+import CheckboxFilter from "./CheckboxFilter";
 
 type StatusFilterValue = "all" | "on_sale" | "sold_out";
 
@@ -12,6 +12,10 @@ type FilterControlsProps = {
   shops: string[];
   selectedShops: string[];
   onShopChange: (shops: string[]) => void;
+
+  categories: string[];
+  selectedCategories: string[];
+  onCategoryChange: (categories: string[]) => void;
 };
 
 export default function FilterControls({
@@ -20,6 +24,9 @@ export default function FilterControls({
   shops,
   selectedShops,
   onShopChange,
+  categories,
+  selectedCategories,
+  onCategoryChange,
 }: FilterControlsProps) {
   return (
     <div className="result-controls">
@@ -28,18 +35,19 @@ export default function FilterControls({
         onChange={onStatusChange}
       />
 
-      <ShopFilter
-        shops={shops}
-        selectedShops={selectedShops}
+      <CheckboxFilter
+        label="쇼핑몰"
+        options={shops}
+        selected={selectedShops}
         onApply={onShopChange}
       />
 
-      <button
-        type="button"
-        className="sort-button"
-      >
-        관련도순 ▾
-      </button>
+      <CheckboxFilter
+        label="카테고리"
+        options={categories}
+        selected={selectedCategories}
+        onApply={onCategoryChange}
+      />
     </div>
   );
 }

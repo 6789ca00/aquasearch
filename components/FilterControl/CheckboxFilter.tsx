@@ -2,27 +2,30 @@
 
 import { useEffect, useState } from "react";
 
-type ShopFilterProps = {
-  shops: string[];
-  selectedShops: string[];
-  onApply: (shops: string[]) => void;
+// 버튼을 누르면 목록을 띄우고 체크한 항목만 적용하는 필터 (쇼핑몰 / 카테고리)
+type CheckboxFilterProps = {
+  label: string;
+  options: string[];
+  selected: string[];
+  onApply: (selected: string[]) => void;
 };
 
-export default function ShopFilter({
-  shops,
-  selectedShops,
+export default function CheckboxFilter({
+  label,
+  options,
+  selected,
   onApply,
-}: ShopFilterProps) {
+}: CheckboxFilterProps) {
   const [isOpen, setIsOpen] = useState(false);
-  const [tempSelectedShops, setTempSelectedShops] =
-    useState<string[]>(selectedShops);
+  const [tempSelected, setTempSelected] =
+    useState<string[]>(selected);
 
   // 모달이 열릴 때 현재 적용된 필터를 임시 선택 상태로 복사
   useEffect(() => {
     if (isOpen) {
-      setTempSelectedShops(selectedShops);
+      setTempSelected(selected);
     }
-  }, [isOpen, selectedShops]);
+  }, [isOpen, selected]);
 
   // 모달 열기/닫기
   const handleOpen = () => {
@@ -33,32 +36,32 @@ export default function ShopFilter({
     setIsOpen(false);
   };
 
-  // 쇼핑몰 선택/해제
-  const handleToggle = (shop: string) => {
-    setTempSelectedShops((prev) => {
-      if (prev.includes(shop)) {
-        return prev.filter((item) => item !== shop);
+  // 항목 선택/해제
+  const handleToggle = (option: string) => {
+    setTempSelected((prev) => {
+      if (prev.includes(option)) {
+        return prev.filter((item) => item !== option);
       }
 
-      return [...prev, shop];
+      return [...prev, option];
     });
   };
 
   // 전체 선택
   const handleSelectAll = () => {
-    setTempSelectedShops([]);
+    setTempSelected([]);
   };
 
   // 적용
   const handleApply = () => {
-    onApply(tempSelectedShops);
+    onApply(tempSelected);
     setIsOpen(false);
   };
 
   const buttonLabel =
-    selectedShops.length === 0
-      ? "쇼핑몰"
-      : `쇼핑몰 ${selectedShops.length}`;
+    selected.length === 0
+      ? label
+      : `${label} ${selected.length}`;
 
   return (
     <>
@@ -80,7 +83,7 @@ export default function ShopFilter({
             onClick={(event) => event.stopPropagation()}
           >
             <div className="shop-modal-header">
-              <h3>쇼핑몰 선택</h3>
+              <h3>{label} 선택</h3>
 
               <button
                 type="button"
@@ -95,7 +98,7 @@ export default function ShopFilter({
               <button
                 type="button"
                 className={`shop-option shop-all ${
-                  tempSelectedShops.length === 0
+                  tempSelected.length === 0
                     ? "active"
                     : ""
                 }`}
@@ -104,18 +107,18 @@ export default function ShopFilter({
                 전체
               </button>
 
-              {shops.map((shop) => (
+              {options.map((option) => (
                 <label
-                  key={shop}
+                  key={option}
                   className="shop-option"
                 >
                   <input
                     type="checkbox"
-                    checked={tempSelectedShops.includes(shop)}
-                    onChange={() => handleToggle(shop)}
+                    checked={tempSelected.includes(option)}
+                    onChange={() => handleToggle(option)}
                   />
 
-                  <span>{shop}</span>
+                  <span>{option}</span>
                 </label>
               ))}
             </div>

@@ -35,6 +35,7 @@ export async function searchProducts(
           status: product.status,
           product_url: product.product_url,
           image_url: product.image_url,
+          category_ids: product.category_ids ?? [],
 
           // 기존 프론트 구조 유지
           shops: {

@@ -12,6 +12,7 @@ export type Product = {
   status: string;
   product_url: string;
   image_url: string | null;
+  category_ids: number[];
 
   shops: {
     name: string;

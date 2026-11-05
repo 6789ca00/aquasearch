@@ -3,6 +3,7 @@
 import { useState } from "react";
 import ProductCard from "./ProductCard";
 import FilterControls from "./FilterControl/FilterControls";
+import { CATEGORIES } from "@/lib/categories";
 
 type Product = {
   id: number;
@@ -11,6 +12,7 @@ type Product = {
   status: "on_sale" | "sold_out";
   product_url: string;
   image_url: string;
+  category_ids: number[];
   shops: {
     name: string;
   };
@@ -34,6 +36,14 @@ export default function SearchResult({
 
   // 쇼핑몰 필터
   const [selectedShops, setSelectedShops] = useState<string[]>([]);
+
+  // 카테고리 필터 (카테고리 이름)
+  const [selectedCategories, setSelectedCategories] =
+    useState<string[]>([]);
+
+  const selectedCategoryIds = CATEGORIES
+    .filter((category) => selectedCategories.includes(category.name))
+    .map((category) => category.id);
 
   // 검색 결과에 포함된 쇼핑몰 목록
   const shops = Array.from(
@@ -65,6 +75,16 @@ export default function SearchResult({
       return false;
     }
 
+    // 카테고리 필터: 고른 카테고리 중 하나라도 속하면 표시
+    if (
+      selectedCategoryIds.length > 0 &&
+      !product.category_ids.some((id) =>
+        selectedCategoryIds.includes(id)
+      )
+    ) {
+      return false;
+    }
+
     return true;
   });
 
@@ -89,6 +109,9 @@ export default function SearchResult({
             shops={shops}
             selectedShops={selectedShops}
             onShopChange={setSelectedShops}
+            categories={CATEGORIES.map((category) => category.name)}
+            selectedCategories={selectedCategories}
+            onCategoryChange={setSelectedCategories}
           />
         )}
       </div>
