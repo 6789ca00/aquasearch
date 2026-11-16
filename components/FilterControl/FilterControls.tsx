@@ -2,6 +2,8 @@
 
 import StatusFilter from "./StatusFilter";
 import CheckboxFilter from "./CheckboxFilter";
+import SortFilter from "./SortFilter";
+import type { Sort } from "@/lib/search/types";
 
 type StatusFilterValue = "all" | "on_sale" | "sold_out";
 
@@ -16,6 +18,9 @@ type FilterControlsProps = {
   categories: string[];
   selectedCategories: string[];
   onCategoryChange: (categories: string[]) => void;
+
+  sort: Sort;
+  onSortChange: (sort: Sort) => void;
 };
 
 export default function FilterControls({
@@ -27,6 +32,8 @@ export default function FilterControls({
   categories,
   selectedCategories,
   onCategoryChange,
+  sort,
+  onSortChange,
 }: FilterControlsProps) {
   return (
     <div className="result-controls">
@@ -47,6 +54,11 @@ export default function FilterControls({
         options={categories}
         selected={selectedCategories}
         onApply={onCategoryChange}
+      />
+
+      <SortFilter
+        value={sort}
+        onChange={onSortChange}
       />
     </div>
   );

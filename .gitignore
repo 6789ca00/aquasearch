@@ -37,7 +37,7 @@ yarn-error.log*
 .vercel
 
 # typescript
-*.tsbuildinfogit status
+*.tsbuildinfo
 next-env.d.ts
 
 # crawler
@@ -46,3 +46,6 @@ next-env.d.ts
 # Supabase local data
 /supabase/seed.sql
 /supabase/snippets/
+
+# 검토용 초안 (search_items 트리 등)
+/drafts/

@@ -1,8 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import SearchBar from "@/components/SearchBar";
 import SearchResult from "@/components/SearchResult";
+import { CATEGORIES } from "@/lib/categories";
+import type { ShopCount, Sort } from "@/lib/search/types";
 
 type Product = {
   id: number;
@@ -17,14 +19,130 @@ type Product = {
   };
 };
 
+type SearchResponse = {
+  products: Product[];
+  total: number;
+  // 첫 페이지에서만 온다
+  shops?: ShopCount[];
+};
+
+// 필터와 정렬 (쇼핑몰 / 카테고리는 이름으로 들고 있다가 요청할 때 id 로 바꾼다)
+export type Filters = {
+  status: "all" | "on_sale" | "sold_out";
+  shops: string[];
+  categories: string[];
+  sort: Sort;
+};
+
+const DEFAULT_FILTERS: Filters = {
+  status: "all",
+  shops: [],
+  categories: [],
+  sort: "default",
+};
+
 export default function Home() {
   const [search, setSearch] = useState("");
   const [searchedQuery, setSearchedQuery] = useState("");
+  const [filters, setFilters] = useState<Filters>(DEFAULT_FILTERS);
   const [products, setProducts] = useState<Product[]>([]);
+  const [total, setTotal] = useState(0);
+  const [shops, setShops] = useState<ShopCount[]>([]);
+  const [page, setPage] = useState(1);
   const [searched, setSearched] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
 
-  const handleSearch = async () => {
+  // 늦게 도착한 이전 요청의 응답은 버린다
+  const latestRequest = useRef(0);
+
+  const fetchPage = async (
+    query: string,
+    nextFilters: Filters,
+    nextPage: number,
+    // 새 검색이면 쇼핑몰 목록이 아직 없으므로 따로 받는다
+    shopList: ShopCount[]
+  ) => {
+    const requestId = ++latestRequest.current;
+
+    const params = new URLSearchParams({
+      q: query,
+      page: String(nextPage),
+      sort: nextFilters.sort,
+    });
+
+    if (nextFilters.status !== "all") {
+      params.set("status", nextFilters.status);
+    }
+
+    const shopIds = shopList
+      .filter((shop) => nextFilters.shops.includes(shop.name))
+      .map((shop) => shop.id);
+
+    if (shopIds.length > 0) {
+      params.set("shops", shopIds.join(","));
+    }
+
+    const categoryIds = CATEGORIES
+      .filter((category) =>
+        nextFilters.categories.includes(category.name)
+      )
+      .map((category) => category.id);
+
+    if (categoryIds.length > 0) {
+      params.set("categories", categoryIds.join(","));
+    }
+
+    if (nextPage === 1) {
+      setLoading(true);
+    } else {
+      setLoadingMore(true);
+    }
+
+    try {
+      const response = await fetch(`/api/search?${params}`);
+
+      if (!response.ok) {
+        throw new Error("검색 요청에 실패했습니다.");
+      }
+
+      const data: SearchResponse = await response.json();
+
+      if (requestId !== latestRequest.current) {
+        return;
+      }
+
+      // 첫 페이지면 바꾸고, 다음 페이지면 뒤에 붙인다
+      setProducts((prev) =>
+        nextPage === 1 ? data.products : [...prev, ...data.products]
+      );
+      setTotal(data.total);
+      setPage(nextPage);
+
+      if (data.shops) {
+        setShops(data.shops);
+      }
+    } catch (error) {
+      if (requestId !== latestRequest.current) {
+        return;
+      }
+
+      console.error("검색 오류:", error);
+
+      if (nextPage === 1) {
+        setProducts([]);
+        setTotal(0);
+      }
+    } finally {
+      if (requestId === latestRequest.current) {
+        setLoading(false);
+        setLoadingMore(false);
+      }
+    }
+  };
+
+  // 새 검색: 필터를 처음 상태로 되돌린다
+  const handleSearch = () => {
     const query = search.trim();
 
     if (!query) {
@@ -32,27 +150,22 @@ export default function Home() {
     }
 
     setSearchedQuery(query);
-    setLoading(true);
     setSearched(true);
+    setFilters(DEFAULT_FILTERS);
+    setShops([]);
 
-    try {
-      const response = await fetch(
-        `/api/search?q=${encodeURIComponent(query)}`
-      );
+    fetchPage(query, DEFAULT_FILTERS, 1, []);
+  };
 
-      if (!response.ok) {
-        throw new Error("검색 요청에 실패했습니다.");
-      }
+  // 필터나 정렬이 바뀌면 첫 페이지부터 다시 받는다
+  const handleFiltersChange = (nextFilters: Filters) => {
+    setFilters(nextFilters);
 
-      const data: Product[] = await response.json();
+    fetchPage(searchedQuery, nextFilters, 1, shops);
+  };
 
-      setProducts(data);
-    } catch (error) {
-      console.error("검색 오류:", error);
-      setProducts([]);
-    } finally {
-      setLoading(false);
-    }
+  const handleLoadMore = () => {
+    fetchPage(searchedQuery, filters, page + 1, shops);
   };
 
   return (
@@ -73,7 +186,13 @@ export default function Home() {
       {searched && (
         <SearchResult
           products={products}
+          total={total}
+          shops={shops.map((shop) => shop.name)}
+          filters={filters}
+          onFiltersChange={handleFiltersChange}
           loading={loading}
+          loadingMore={loadingMore}
+          onLoadMore={handleLoadMore}
           searchQuery={searchedQuery}
         />
       )}

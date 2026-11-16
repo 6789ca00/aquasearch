@@ -56,6 +56,29 @@
   gap: 12px;
 }
 
+.load-more-button {
+  display: block;
+  width: 100%;
+  height: 44px;
+  margin-top: 16px;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  background: white;
+  color: #555;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.load-more-button:hover:not(:disabled) {
+  border-color: #bbb;
+  background: #fafafa;
+}
+
+.load-more-button:disabled {
+  color: #aaa;
+  cursor: default;
+}
+
 @media (max-width: 600px) {
   .results-header {
     align-items: flex-start;

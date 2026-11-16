@@ -1,9 +1,9 @@
 "use client";
 
-import { useState } from "react";
 import ProductCard from "./ProductCard";
 import FilterControls from "./FilterControl/FilterControls";
 import { CATEGORIES } from "@/lib/categories";
+import type { Filters } from "@/app/page";
 
 type Product = {
   id: number;
@@ -19,74 +19,36 @@ type Product = {
 };
 
 type SearchResultProps = {
+  // 지금까지 받은 페이지의 상품 (필터와 정렬은 서버에서 적용된 상태)
   products: Product[];
+  // 필터를 적용한 전체 건수
+  total: number;
+  // 검색 결과에 포함된 쇼핑몰 목록
+  shops: string[];
+  filters: Filters;
+  onFiltersChange: (filters: Filters) => void;
   loading: boolean;
+  loadingMore: boolean;
+  onLoadMore: () => void;
   searchQuery: string;
 };
 
 export default function SearchResult({
   products,
+  total,
+  shops,
+  filters,
+  onFiltersChange,
   loading,
+  loadingMore,
+  onLoadMore,
   searchQuery,
 }: SearchResultProps) {
-  // 판매 상태 필터
-  const [statusFilter, setStatusFilter] = useState<
-    "all" | "on_sale" | "sold_out"
-  >("all");
-
-  // 쇼핑몰 필터
-  const [selectedShops, setSelectedShops] = useState<string[]>([]);
-
-  // 카테고리 필터 (카테고리 이름)
-  const [selectedCategories, setSelectedCategories] =
-    useState<string[]>([]);
-
-  const selectedCategoryIds = CATEGORIES
-    .filter((category) => selectedCategories.includes(category.name))
-    .map((category) => category.id);
-
-  // 검색 결과에 포함된 쇼핑몰 목록
-  const shops = Array.from(
-    new Set(products.map((product) => product.shops.name))
-  ).sort();
-
-  // 필터 적용
-  const filteredProducts = products.filter((product) => {
-    // 판매 상태 필터
-    if (
-      statusFilter === "on_sale" &&
-      product.status !== "on_sale"
-    ) {
-      return false;
-    }
-
-    if (
-      statusFilter === "sold_out" &&
-      product.status !== "sold_out"
-    ) {
-      return false;
-    }
-
-    // 쇼핑몰 필터
-    if (
-      selectedShops.length > 0 &&
-      !selectedShops.includes(product.shops.name)
-    ) {
-      return false;
-    }
-
-    // 카테고리 필터: 고른 카테고리 중 하나라도 속하면 표시
-    if (
-      selectedCategoryIds.length > 0 &&
-      !product.category_ids.some((id) =>
-        selectedCategoryIds.includes(id)
-      )
-    ) {
-      return false;
-    }
-
-    return true;
-  });
+  // 필터를 걸어서 0건이 된 경우에도 필터를 풀 수 있어야 한다
+  const hasFilters =
+    filters.status !== "all" ||
+    filters.shops.length > 0 ||
+    filters.categories.length > 0;
 
   return (
     <section className="results-section">
@@ -97,40 +59,65 @@ export default function SearchResult({
           {!loading && (
             <p>
               '{searchQuery}' 검색 결과 ·{" "}
-              {filteredProducts.length}개
+              {total.toLocaleString()}개
             </p>
           )}
         </div>
 
-        {!loading && products.length > 0 && (
+        {!loading && (products.length > 0 || hasFilters) && (
           <FilterControls
-            statusFilter={statusFilter}
-            onStatusChange={setStatusFilter}
+            statusFilter={filters.status}
+            onStatusChange={(status) =>
+              onFiltersChange({ ...filters, status })
+            }
             shops={shops}
-            selectedShops={selectedShops}
-            onShopChange={setSelectedShops}
+            selectedShops={filters.shops}
+            onShopChange={(selected) =>
+              onFiltersChange({ ...filters, shops: selected })
+            }
             categories={CATEGORIES.map((category) => category.name)}
-            selectedCategories={selectedCategories}
-            onCategoryChange={setSelectedCategories}
+            selectedCategories={filters.categories}
+            onCategoryChange={(selected) =>
+              onFiltersChange({ ...filters, categories: selected })
+            }
+            sort={filters.sort}
+            onSortChange={(sort) =>
+              onFiltersChange({ ...filters, sort })
+            }
           />
         )}
       </div>
 
       {loading ? (
         <p className="result-message">검색 중...</p>
-      ) : filteredProducts.length === 0 ? (
+      ) : products.length === 0 ? (
         <p className="result-message">
           검색 결과가 없습니다.
         </p>
       ) : (
-        <div className="product-list">
-          {filteredProducts.map((product) => (
-            <ProductCard
-              key={product.id}
-              product={product}
-            />
-          ))}
-        </div>
+        <>
+          <div className="product-list">
+            {products.map((product) => (
+              <ProductCard
+                key={product.id}
+                product={product}
+              />
+            ))}
+          </div>
+
+          {products.length < total && (
+            <button
+              type="button"
+              className="load-more-button"
+              onClick={onLoadMore}
+              disabled={loadingMore}
+            >
+              {loadingMore
+                ? "불러오는 중..."
+                : `더 보기 (${products.length.toLocaleString()} / ${total.toLocaleString()})`}
+            </button>
+          )}
+        </>
       )}
     </section>
   );
