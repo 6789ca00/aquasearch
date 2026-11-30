@@ -1,0 +1,13 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# 비밀 값 (예시는 deploy/env.example)
+.env
+.env.*
+
+# 실행 결과와 로컬 백업
+logs/
+reports/
+backups/

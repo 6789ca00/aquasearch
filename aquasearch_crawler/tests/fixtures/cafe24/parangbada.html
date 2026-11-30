@@ -1,0 +1,1920 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="ko" lang="ko">
+
+
+
+<head><script>(function(i, s, o, g, r) {
+    var a = s.createElement(o);
+    var m = s.getElementsByTagName(o)[0];
+    a.async = true;
+    a.src = g;
+    a.onload = function() {
+        if (i[r].init) {
+            i[r].init('https://js-error-tracer-api.cafe24.com', 'eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJmdW5wZXQuY2FmZTI0LmNvbSIsImF1ZCI6ImpzLWVycm9yLXRyYWNlci1hcGkuY2FmZTI0LmNvbSIsIm1hbGxfaWQiOiJmdW5wZXQiLCJzaG9wX25vIjoxLCJwYXRoX3JvbGUiOiJQUk9EVUNUX0xJU1QiLCJsYW5ndWFnZV9jb2RlIjoia29fS1IiLCJjb3VudHJ5X2NvZGUiOiJLUiIsImlzX3l0cyI6ZmFsc2UsImlzX2NvbnRhaW5lciI6ZmFsc2UsIndvcmtzcGFjZSI6InByb2R1Y3Rpb24ifQ.FATP0cneXc7Lo4DomcUtMZtJJdWG_PjYzZngz1opDU0', {"errors":{"path":"\/api\/v1\/store","collectWindowErrors":true,"preventDuplicateReports":true,"storageKeyPrefix":"EC_JET.PRODUCT_LIST","samplingEnabled":true,"samplingRate":0.5},"vitals":{"path":"\/api\/v1\/vitals","samplingEnabled":true,"samplingRate":0.3},"resources":{"path":"\/api\/v1\/resources","samplingEnabled":true,"samplingRate":0.5,"durationThreshold":3000}});
+        }
+    };
+    m.parentNode.insertBefore(a, m);
+}(window, document, 'script', '//assets.poxo.com/jet/jet.js', 'EC_JET'));</script>
+<script type="text/javascript">window.CAFE24 = window.CAFE24 || {};CAFE24.ROUTE = {"is_mobile":false,"is_need_route":false,"language_code":"ZZ","path":{"origin":"\/product\/list.html","result":"\/product\/list.html","prefix":""},"shop_no":0,"skin_code":"default","support_language_list":{"ar":"ar_EG","ar-EG":"ar_EG","de":"de_DE","de-DE":"de_DE","en":"en_US","en-IN":"en_IN","en-PH":"en_PH","en-US":"en_US","es":"es_ES","es-ES":"es_ES","hi":"hi_IN","hi-IN":"hi_IN","id":"id_ID","id-ID":"id_ID","it":"it_IT","it-IT":"it_IT","ja":"ja_JP","ja-JP":"ja_JP","ko":"ko_KR","ko-KR":"ko_KR","ms":"ms_MY","ms-MY":"ms_MY","pt":"pt_PT","pt-PT":"pt_PT","ru":"ru_RU","ru-RU":"ru_RU","th":"th_TH","th-TH":"th_TH","tr":"tr_TR","tr-TR":"tr_TR","vi":"vi_VN","vi-VN":"vi_VN","zh":"zh_CN","zh-CN":"zh_CN","zh-HK":"zh_HK","zh-MO":"zh_MO","zh-SG":"zh_SG","zh-TW":"zh_TW"}};</script><script type="text/javascript">if (typeof EC_ROUTE === "undefined") {
+    /**
+     * 프론트용 라우트 플러그인
+     * @type {{bInit: boolean, init: EC_ROUTE.init}}
+     * CAFE24.ROUTE 참조
+     */
+    var EC_ROUTE = {
+        EC_DOMAIN_PATH_INFO: 'EC_DOMAIN_PATH_INFO',
+        bInit: false,
+        aFromList: [],
+        aToList: [],
+        aCleanFilter: null,
+        init: function () {
+            if (this.bInit || typeof CAFE24.ROUTE === 'undefined') {
+                return;
+            }
+            this.bInit = true;
+            this.aCleanFilter = [
+                /^shop[1-9][0-9]*$/,
+                /^(m|p)$/,
+                new RegExp('^(' + Object.keys(CAFE24.ROUTE.support_language_list).join('|')  + ')$'),
+                /^skin-(base|skin[1-9][0-9]*|mobile[0-9]*)$/,
+            ];
+        },
+        isNeedRoute: function ()
+        {
+            return CAFE24.ROUTE.is_need_route;
+        },
+        /**
+         *
+         * @param iShopNo
+         * @param bMobile
+         * @param sFrontLanguage
+         * @param sSkinCode
+         * @returns {*|string}
+         */
+        getUrlDomain: function (iShopNo, bMobile, sFrontLanguage, sSkinCode)
+        {
+            var oRouteConfig = {};
+            if (typeof iShopNo == 'undefined') {
+                oRouteConfig.shop_no = CAFE24.SDE_SHOP_NUM;
+            } else {
+                oRouteConfig.shop_no = iShopNo;
+            }
+            if (typeof bMobile == 'undefined') {
+                oRouteConfig.is_mobile = false;
+            } else {
+                oRouteConfig.is_mobile = bMobile;
+            }
+            if (typeof sFrontLanguage == 'undefined') {
+                oRouteConfig.language_code = '';
+            }else {
+                oRouteConfig.language_code = sFrontLanguage; // 내부에서 로직으로 동작할땐 언어_지역 형태의 로케일 형태를 따른다.
+            }
+            if (typeof sSkinCode == 'undefined') {
+                oRouteConfig.skin_code = '';
+            }else {
+                oRouteConfig.skin_code = sSkinCode;
+            }
+
+            var sDomain = '';
+            if (oRouteConfig.shop_no != CAFE24.SDE_SHOP_NUM) {
+                // 접근된 다른 멀티샵 도메인 정보는 primary domain 를 조회해야함으로 ajax 를 통해 정보를 얻는다.
+                sDomain = this._getUrlDomainMultishop(oRouteConfig);
+            } else {
+                // 샵이 동일할 경우에는 접근된 domain 에 path 정보만 정리하여 반환함.
+                sDomain = this._getUrlDomain(oRouteConfig);
+            }
+            return sDomain;
+        },
+        _getUrlDomainMultishop: function (oRouteConfig)
+        {
+            var sDomain = '';
+            EC$.ajax({
+                type: 'GET',
+                url: '/exec/front/Shop/Domain',
+                data: {
+                    '_shop_no' : oRouteConfig.shop_no,
+                    'is_mobile' : oRouteConfig.is_mobile,
+                    'language_code' : oRouteConfig.language_code,
+                    'skin_code' : oRouteConfig.skin_code,
+                },
+                async: false,
+                dataType: 'json',
+                cache: true,
+                success: function(oResult) {
+                    switch (oResult.code) {
+                        case '0000' :
+                            sDomain = oResult.data;
+                            break;
+                        default :
+                            break;
+                    }
+                    return false;
+                }
+            });
+            return sDomain;
+        },
+        _getUrlDomain: function (oRouteConfig)
+        {
+            oRouteConfig.domain = this._getCreateHost(oRouteConfig);
+            return location.protocol + '//' + oRouteConfig.domain + this._getCreateUri(oRouteConfig);
+        },
+        _getCreateHost : function (oRouteConfig)
+        {
+            var sHost = location.host;
+            var aHost = sHost.split('.');
+            if (this.isBaseDomain(sHost)) {
+                if (aHost.length > 3) {
+                    aHost[0] = '';
+                }
+            } else if (oRouteConfig.is_mobile) {
+                if (this.isMobileDomain()) {
+                    oRouteConfig.is_mobile = false;
+                }
+            }
+            return aHost.filter(Boolean).join('.');
+        },
+        _getCreateUri: function (oRouteInfo)
+        {
+            var aUrl = [];
+            if (this.isBaseDomain() && oRouteInfo.shop_no > 1) {
+                aUrl.push('shop' + oRouteInfo.shop_no);
+            }
+            if (oRouteInfo.is_mobile) {
+                aUrl.push('m');
+            }
+            if (oRouteInfo.language_code != 'ZZ' && oRouteInfo.language_code != '') {
+                var iIndex = Object.values(CAFE24.ROUTE.support_language_list).indexOf(oRouteInfo.language_code);
+                if (iIndex !== -1) {
+                    aUrl.push(Object.keys(CAFE24.ROUTE.support_language_list)[iIndex]);
+                }
+            }
+            if (this.isBaseDomain() && oRouteInfo.skin_code != 'default' && oRouteInfo.skin_code != '') {
+                aUrl.push('skin-' + oRouteInfo.skin_code);
+            }
+            var sUrl= '/';
+            if (aUrl.length > 0) {
+                sUrl= '/' + aUrl.join('/');
+                sUrl = this.rtrim(sUrl, '/');
+            }
+            return sUrl;
+        },
+        /**
+         * en, en-US => en_US
+         */
+        convertValidLanguageCode: function (sUrlLanguageCode)
+        {
+            if (typeof CAFE24.ROUTE.support_language_list[sUrlLanguageCode] != 'undefined') {
+                return CAFE24.ROUTE.support_language_list[sUrlLanguageCode];
+            }
+            return false;
+        },
+        isMobileDomain: function (sHost)
+        {
+            if (typeof sHost == 'undefined') {
+                sHost = location.host;
+            }
+            var aMatched = sHost.match(/^(m|mobile|skin\-mobile|skin\-mobile[0-9]+[\-]{2}shop[0-9]+|skin\-mobile[0-9]+|mobile[\-]{2}shop[0-9]+)\./i);
+            return aMatched != null;
+        },
+        isBaseDomain: function (sHost)
+        {
+            if (typeof sHost == 'undefined') {
+                sHost = location.host;
+            }
+            return sHost.indexOf(CAFE24.GLOBAL_INFO.getRootDomain()) !== -1;
+        },
+        removePrefixUrl: function (sUrl)
+        {
+            if (this.isNeedRoute()) {
+                sUrl = sUrl.replace(this.getPrefixUrl('/'), '/'); // 자동으로  prefix 붙은 영역을 제거해준다.
+            }
+            return sUrl;
+        },
+        getPrefixUrl: function (sUrl)
+        {
+            if (this.isNeedRoute() === false) {
+                return sUrl;
+            }
+            if (sUrl.indexOf('/') !== 0) {
+                return sUrl;
+            }
+            if (sUrl.match(/^\/{2,}/) !== null) {
+                return sUrl;
+            }
+
+            var iCachedPosition = this.aFromList.indexOf(sUrl);
+            if (iCachedPosition > -1) {
+                return this.aToList[iCachedPosition];
+            }
+
+            var bTailSlash = (sCleanUrl !== '/' && sUrl.substr(-1) === '/');
+            var sCleanUrl = this.getCleanUrl(sUrl);
+            var aPrefixPart = CAFE24.ROUTE.path.prefix.split('/');
+            var aUrlPart = sCleanUrl.split('/');
+            var bMatched = true;
+            var sReturnUrl = sCleanUrl;
+            if (aUrlPart.length < aPrefixPart.length) {
+                bMatched = false;
+            } else {
+                for (var i = 0; i < aPrefixPart.length ; i++) {
+                    if (aPrefixPart[i] != aUrlPart[i]) {
+                        bMatched = false;
+                        break;
+                    }
+                }
+            }
+            if (bMatched === false) {
+                if (sCleanUrl == '/') {
+                    sReturnUrl = CAFE24.ROUTE.path.prefix;
+                } else {
+                    sReturnUrl = CAFE24.ROUTE.path.prefix +  sCleanUrl;
+                }
+                sReturnUrl = bTailSlash ? sReturnUrl : this.rtrim(sReturnUrl, '/')
+                this.aFromList.push(sUrl);
+                this.aToList.push(sReturnUrl);
+            }
+            return sReturnUrl;
+        },
+        /**
+         * document.location.pathname 이 필요할 경우 사용한다.
+         * @returns {*}
+         */
+        getPathName: function()
+        {
+            if (typeof CAFE24.ROUTE.path.result == 'undefined') {
+                return document.location.pathname;
+            }
+            return CAFE24.ROUTE.path.result;
+        },
+        rtrim: function (str, chr)
+        {
+            var rgxtrim = (!chr) ? new RegExp('\\s+$') : new RegExp(chr+'+$');
+            return str.replace(rgxtrim, '');
+        },
+        getShopNo: function ()
+        {
+            return CAFE24.ROUTE.shop_no;
+        },
+        getSkinCode: function ()
+        {
+            return CAFE24.ROUTE.skin_code;
+        },
+        getLanguageCode: function ()
+        {
+            return CAFE24.ROUTE.language_code;
+        },
+        getMobile: function ()
+        {
+            return CAFE24.ROUTE.is_mobile;
+        },
+        getIsMobile: function ()
+        {
+            return CAFE24.ROUTE.is_mobile || CAFE24.ROUTE.skin_code.match(/^mobile[0-9]*$/);
+        },
+        getCleanUrl: function (sUrl)
+        {
+            if (sUrl === '/') {
+                return sUrl;
+            }
+
+            var aUrl = sUrl.split('/');
+            aUrl.shift();
+
+            if (aUrl.length < 1) {
+                return sUrl;
+            }
+
+            // 현재 4 depth 까지 미리보기 기능이 구현되어있음
+            var iPos = 0;
+            var bFind = false;
+            for (var i = 0; i < aUrl.length ; i++) {
+                bFind = false;
+                for (var iSub = iPos, iSubCount = this.aCleanFilter.length; iSub < iSubCount ; iSub++) {
+                    if (aUrl[i].match(this.aCleanFilter[iSub]) !== null) {
+                        bFind = true;
+                        iPos = iSub + 1;
+                        aUrl.splice(i, 1);
+                        i--; // aUrl 을 삭제해 주었으니 검색 조건을 -1 제거하여 초기화 한다. 다음 for i++ 로 증감 조회됨.
+                        break;
+                    }
+                }
+                if (bFind === false) {
+                    break;
+                }
+            }
+            return '/' + aUrl.join('/');
+        },
+        getIsEasyUrl : function ()
+        {
+            return !window.location.pathname.match(/^[\w\/\-\.]+(php|html|htm)$/i);
+        }
+    };
+    EC_ROUTE.init();
+}
+</script>
+<meta name="path_role" content="PRODUCT_LIST" />
+<meta name="description" content="토종해수어" />
+<meta name="keywords" content="토종해수어, 파랑바다, 토종해수어" /><meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
+
+    <meta http-equiv="X-UA-Compatible" content="IE=edge"/>
+    
+	<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes, target-densitydpi=device-dpi"/>    <meta name="naver-site-verification" content="1f6d35d0f2bc9a62ff5f0c81ee086c01b1e34453"/>    
+    <!--PG크로스브라우징필수내용 시작-->
+    <meta http-equiv="Cache-Control" content="no-cache"/>
+    <meta http-equiv="Expires" content="0"/>
+    <meta http-equiv="Pragma" content="no-cache"/>
+    <!--PG크로스브라우징필수내용 끝-->
+
+        <!--해당 CSS는 쇼핑몰 전체 페이지에 영향을 줍니다. 삭제와 수정에 주의해주세요.-->
+	
+
+    <!-- 스마트디자인에서는 JQuery 1.4.4 버전이 내장되어있습니다. 추가로 호출하면 충돌이 생길 수 있습니다. -->
+    
+    
+    
+    <script type="text/javascript" src="/ec-js/common.js"></script><!-- 해당 JS는 플래시를 사용하기 위한 스크립트입니다. -->
+
+	<!-- UI Fandango 세팅 -->
+	<!--------------------------------------- 
+		스킨코드 : UIF11P1511
+		홈페이지 : http://uifandango.com
+		이메일 : ui.fandango@gmail.com
+	----------------------------------------->
+	
+	
+	
+	
+	
+	
+	
+	<link rel="stylesheet" type="text/css" href="http://fonts.googleapis.com/earlyaccess/nanumgothic.css"/>
+	<link href="https://fonts.googleapis.com/css?family=Codystar:400,300%7CRaleway+Dots%7CAlmendra+Display%7CPoiret+One%7CJulius+Sans+One%7CNixie+One%7CLekton:400,400italic,700%7CWire+One" rel="stylesheet" type="text/css"/>
+	<script src="/UI_FANDANGO/js/uif_modernizr.js"></script>
+	<!--[if lt IE 9]>
+	<script src="http://html5shiv.googlecode.com/svn/trunk/html5.js"></script>
+	<script src="http://ie7-js.googlecode.com/svn/version/2.1(beta4)/IE9.js"></script>
+	<![endif]-->
+	<!-- //UI Fandango 세팅 -->
+
+<meta name="naver-site-verification" content="1f6d35d0f2bc9a62ff5f0c81ee086c01b1e34453"/>
+<link rel="canonical" href="https://parangbada.com/category/토종해수어/24/" />
+<link rel="alternate" href="https://m.parangbada.com/category/토종해수어/24/" />
+<meta property="og:url" content="https://parangbada.com/category/토종해수어/24/" />
+<meta property="og:title" content="토종해수어 - 토종해수어" />
+<meta property="og:description" content="토종해수어" />
+<meta property="og:site_name" content="파랑바다" />
+<meta property="og:type" content="product.group" />
+<script type="text/javascript">
+window.CAFE24 = window.CAFE24 || {};
+CAFE24.MANIFEST_CACHE_REVISION = '2611181523';
+CAFE24.getDeprecatedNamespace = function(sDeprecatedNamespace, sSupersededNamespace) {
+var sNamespace = sSupersededNamespace 
+? sSupersededNamespace 
+: sDeprecatedNamespace.replace(/^EC_/, '');
+return CAFE24[sNamespace];
+}
+CAFE24.FRONT_LANGUAGE_CODE = "ko_KR";
+CAFE24.MOBILE = false;
+CAFE24.MOBILE_DEVICE = false;
+CAFE24.MOBILE_USE = true;
+var EC_MOBILE = CAFE24.MOBILE;
+var EC_MOBILE_DEVICE = CAFE24.MOBILE_DEVICE;
+var EC_MOBILE_USE = CAFE24.MOBILE_USE;
+CAFE24.SKIN_CODE = "skin2";
+CAFE24.FRONT_EXTERNAL_SCRIPT_VARIABLE_DATA = {"common_member_id_crypt":""};
+var EC_FRONT_EXTERNAL_SCRIPT_VARIABLE_DATA = CAFE24.getDeprecatedNamespace('EC_FRONT_EXTERNAL_SCRIPT_VARIABLE_DATA');
+CAFE24.SDE_SHOP_NUM = 1;CAFE24.SHOP = {getLanguage : function() { return "ko_KR"; },getSkinLanguageCode : function() { return "ko_KR"; },getCurrency : function() { return "KRW"; },getFlagCode : function() { return "KR"; },getTimezone: function() { return "Asia/Seoul" },getDateFormat: function() { return "Y-m-d" },isMultiShop : function() { return true; },isDefaultShop : function() { return true; },isDefaultLanguageShop : function(sLanguageCode) { return SHOP.isDefaultShop() && SHOP.isLanguageShop(sLanguageCode); },isKR : function() { return true; },isUS : function() { return false; },isJP : function() { return false; },isCN : function() { return false; },isTW : function() { return false; },isES : function() { return false; },isPT : function() { return false; },isVN : function() { return false; },isPH : function() { return false; },getCountryAndLangMap : function() { return {
+"KR": "ko_KR",
+"US": "en_US",
+"JP": "ja_JP",
+"CN": "zh_CN",
+"TW": "zh_TW",
+"VN": "vi_VN",
+"PH": "en_PH"
+}},isLanguageShop : function(sLanguageCode) { return sLanguageCode === "ko_KR"; },getDefaultShopNo : function() { return 1; },getProductVer : function() { return 2; },isSDE : function() { return true; },isMode : function() {return false; },getModeName : function() {return false; },isMobileAdmin : function() {return false; },isNewProMode : function() {return true; },isExperienceMall : function() { return false; },isDcollection : function() {return false; },isYoutubeShops : function() {return false; },getYtShopsShopNo : function() {return 0; },isFrontDesignChangeRequired : function() {return false;},isG2G : function() {return false; },isGlobale : function() {return false; },getAdminID : function() {return ''},getMallID : function() {return 'funpet'},getCurrencyFormat : function(sPriceTxt, bIsNumberFormat) { 
+sPriceTxt = String(sPriceTxt);
+var aCurrencySymbol = ["","\uc6d0",false];
+if (typeof CAFE24.SHOP_PRICE !== 'undefined' && isNaN(sPriceTxt.replace(/[,]/gi, '')) === false && bIsNumberFormat === true) {
+// bIsNumberFormat 사용하려면 Ui(':libUipackCurrency')->plugin('Currency') 화폐 라이브러리 추가 필요
+sPriceTxt = CAFE24.SHOP_PRICE.toShopPrice(sPriceTxt.replace(/[,]/gi, ''), true, CAFE24.SDE_SHOP_NUM);
+}
+try {
+var sPlusMinusSign = (sPriceTxt.toString()).substr(0, 1);
+if (sPlusMinusSign === '-' || sPlusMinusSign === '+') {
+sPriceTxt = (sPriceTxt.toString()).substr(1);
+return sPlusMinusSign + aCurrencySymbol[0] + sPriceTxt + aCurrencySymbol[1];
+} else {
+return aCurrencySymbol[0] + sPriceTxt + aCurrencySymbol[1];
+}
+} catch (e) {
+return aCurrencySymbol[0] + sPriceTxt + aCurrencySymbol[1];
+}
+}};CAFE24.CURRENCY_INFO = {getOriginReferenceCurrency : function() {return 'USD'},getCurrencyList : function(sCurrencyCode) { var aCurrencyList = {"AED":{"currency_symbol":"&#1601;&#1604;&#1587;","decimal_place":2,"round_method_type":"R"},"AMD":{"currency_symbol":"\u058f","decimal_place":2,"round_method_type":"R"},"AOA":{"currency_symbol":"Kz","decimal_place":2,"round_method_type":"R"},"AUD":{"currency_symbol":"A$","decimal_place":2,"round_method_type":"R"},"BDT":{"currency_symbol":"&#2547;","decimal_place":2,"round_method_type":"R"},"BHD":{"currency_symbol":".&#1583;.&#1576;","decimal_place":3,"round_method_type":"R"},"BRL":{"currency_symbol":"R$","decimal_place":2,"round_method_type":"R"},"CAD":{"currency_symbol":"C$","decimal_place":2,"round_method_type":"R"},"CHF":{"currency_symbol":"Fr","decimal_place":2,"round_method_type":"R"},"CNY":{"currency_symbol":"&yen;","decimal_place":2,"round_method_type":"R"},"CRC":{"currency_symbol":"\u20a1","decimal_place":2,"round_method_type":"R"},"CVE":{"currency_symbol":"$","decimal_place":2,"round_method_type":"R"},"CZK":{"currency_symbol":"K&#269;","decimal_place":2,"round_method_type":"R"},"DJF":{"currency_symbol":"Fdj","decimal_place":0,"round_method_type":"F"},"DKK":{"currency_symbol":"kr","decimal_place":2,"round_method_type":"R"},"DZD":{"currency_symbol":"\u062f.\u062c","decimal_place":2,"round_method_type":"R"},"ETB":{"currency_symbol":"Br","decimal_place":2,"round_method_type":"R"},"EUR":{"currency_symbol":"\u20ac","decimal_place":2,"round_method_type":"R"},"GBP":{"currency_symbol":"&pound;","decimal_place":2,"round_method_type":"R"},"GEL":{"currency_symbol":"\u20be","decimal_place":2,"round_method_type":"R"},"GHS":{"currency_symbol":"GH\u20b5","decimal_place":2,"round_method_type":"R"},"GMD":{"currency_symbol":"D","decimal_place":2,"round_method_type":"R"},"GNF":{"currency_symbol":"FG","decimal_place":0,"round_method_type":"F"},"HKD":{"currency_symbol":"HK$","decimal_place":2,"round_method_type":"R"},"HUF":{"currency_symbol":"Ft","decimal_place":2,"round_method_type":"R"},"IDR":{"currency_symbol":"Rp","decimal_place":0,"round_method_type":"F"},"ILS":{"currency_symbol":"&#8362;","decimal_place":2,"round_method_type":"R"},"INR":{"currency_symbol":"&#8377;","decimal_place":2,"round_method_type":"R"},"JOD":{"currency_symbol":" &#1583;&#1610;&#1606;&#1575;&#1585;","decimal_place":3,"round_method_type":"R"},"JPY":{"currency_symbol":"&yen;","decimal_place":0,"round_method_type":"F"},"KES":{"currency_symbol":"KSh","decimal_place":2,"round_method_type":"R"},"KMF":{"currency_symbol":"CF","decimal_place":0,"round_method_type":"F"},"KWD":{"currency_symbol":"&#1583;&#1610;&#1606;&#1575;&#1585;","decimal_place":3,"round_method_type":"R"},"MAD":{"currency_symbol":"\u062f.\u0645.","decimal_place":2,"round_method_type":"R"},"MDL":{"currency_symbol":"L","decimal_place":2,"round_method_type":"R"},"MOP":{"currency_symbol":"MOP$","decimal_place":2,"round_method_type":"R"},"MVR":{"currency_symbol":"Rf","decimal_place":2,"round_method_type":"R"},"MWK":{"currency_symbol":"MK","decimal_place":2,"round_method_type":"R"},"MXN":{"currency_symbol":"Mex$","decimal_place":2,"round_method_type":"R"},"MYR":{"currency_symbol":"RM","decimal_place":2,"round_method_type":"R"},"NOK":{"currency_symbol":"kr","decimal_place":2,"round_method_type":"R"},"NZD":{"currency_symbol":"NZ$","decimal_place":2,"round_method_type":"R"},"PGK":{"currency_symbol":"K","decimal_place":2,"round_method_type":"R"},"PHP":{"currency_symbol":"&#8369;","decimal_place":2,"round_method_type":"R"},"PKR":{"currency_symbol":"&#8360;","decimal_place":2,"round_method_type":"R"},"PLN":{"currency_symbol":"z\u0142","decimal_place":2,"round_method_type":"R"},"RUB":{"currency_symbol":"\u0440\u0443\u0431","decimal_place":2,"round_method_type":"R"},"RWF":{"currency_symbol":"RF","decimal_place":0,"round_method_type":"F"},"SAR":{"currency_symbol":"&#65020;","decimal_place":2,"round_method_type":"R"},"SEK":{"currency_symbol":"kr","decimal_place":2,"round_method_type":"R"},"SGD":{"currency_symbol":"S$","decimal_place":2,"round_method_type":"R"},"SLL":{"currency_symbol":"Le","decimal_place":2,"round_method_type":"R"},"STN":{"currency_symbol":"Db","decimal_place":2,"round_method_type":"R"},"THB":{"currency_symbol":"&#3647;","decimal_place":2,"round_method_type":"R"},"TND":{"currency_symbol":"\u062f.\u062a","decimal_place":3,"round_method_type":"R"},"TOP":{"currency_symbol":"T$","decimal_place":2,"round_method_type":"R"},"TRY":{"currency_symbol":"TL","decimal_place":2,"round_method_type":"R"},"TWD":{"currency_symbol":"NT$","decimal_place":0,"round_method_type":"F"},"TZS":{"currency_symbol":"TSh","decimal_place":2,"round_method_type":"R"},"UGX":{"currency_symbol":"USh","decimal_place":0,"round_method_type":"F"},"USD":{"currency_symbol":"$","decimal_place":2,"round_method_type":"R"},"VND":{"currency_symbol":"&#8363;","decimal_place":0,"round_method_type":"F"},"VUV":{"currency_symbol":"VT","decimal_place":0,"round_method_type":"F"},"WST":{"currency_symbol":"WS$","decimal_place":2,"round_method_type":"R"},"XAF":{"currency_symbol":"FCFA","decimal_place":0,"round_method_type":"F"},"XOF":{"currency_symbol":"CFA","decimal_place":0,"round_method_type":"F"},"XPF":{"currency_symbol":"\u20a3","decimal_place":0,"round_method_type":"F"},"ZAR":{"currency_symbol":"R","decimal_place":2,"round_method_type":"R"},"ZMW":{"currency_symbol":"ZK","decimal_place":2,"round_method_type":"R"}}; return aCurrencyList[sCurrencyCode] },isUseReferenceCurrency : function() {return false }};CAFE24.COMMON_UTIL = {convertSslForString : function(sString) { return sString.replace(/http:/gi, '');},convertSslForHtml : function(sHtml) { return sHtml.replace(/((?:src|href)\s*=\s*['"])http:(\/\/(?:[a-z0-9\-_\.]+)\/)/ig, '$1$2');},getProtocol : function() { return 'https'; },moveSsl : function() { if (CAFE24.COMMON_UTIL.getProtocol() === 'http') { var oLocation = jQuery(window.location); var sUrl = 'https://' + oLocation.attr('host') + oLocation.attr('pathname') + oLocation.attr('search'); window.location.replace(sUrl); } },setEcCookie : function(sKey, sValue, iExpire) {var exdate = new Date();exdate.setDate(exdate.getDate() + iExpire);var setValue = escape(sValue) + "; domain=." + CAFE24.GLOBAL_INFO.getBaseDomain() + "; path=/;expires=" + exdate.toUTCString();document.cookie = sKey + "=" + setValue;}};CAFE24.SHOP_LIB_INFO = {getBankInfo : function() { 
+var oBankInfo = "";
+$.ajax({
+type: "GET",
+url: "/exec/front/Shop/Bankinfo",
+dataType: "json",
+async: false,
+success: function(oResponse) {
+oBankInfo = oResponse;
+}
+});
+return oBankInfo; }};            var EC_SDE_SHOP_NUM = CAFE24.SDE_SHOP_NUM;
+var SHOP = CAFE24.getDeprecatedNamespace('SHOP');
+var EC_COMMON_UTIL = CAFE24.getDeprecatedNamespace('EC_COMMON_UTIL');
+var EC_SHOP_LIB_INFO = CAFE24.getDeprecatedNamespace('EC_SHOP_LIB_INFO');
+var EC_CURRENCY_INFO = CAFE24.getDeprecatedNamespace('EC_CURRENCY_INFO');
+CAFE24.ROOT_DOMAIN = "cafe24.com";
+CAFE24.API_DOMAIN = "cafe24api.com";
+CAFE24.GLOBAL_INFO = (function() {
+var oData = {"base_domain":"funpet.cafe24.com","root_domain":"cafe24.com","api_domain":"cafe24api.com","is_global":false,"is_global_standard":false,"country_code":"KR","language_code":"ko_KR","admin_language_code":"ko_KR","front_language_code":"ko_KR"};
+return {
+getBaseDomain: function() {
+return oData['base_domain'];
+},
+getRootDomain: function() {
+return oData['root_domain'];
+},
+getApiDomain: function() {
+return oData['api_domain'];
+},
+isGlobal: function() {
+return oData['is_global'];
+},
+isGlobalStandard: function() {
+return oData['is_global_standard'];
+},
+getCountryCode: function() {
+return oData['country_code'];
+},
+getLanguageCode: function() {
+return oData['language_code'];
+},
+getAdminLanguageCode: function() {
+return oData['admin_language_code'];
+},
+getFrontLanguageCode: function() {
+return oData['front_language_code'];
+}
+};
+})();
+var EC_ROOT_DOMAIN = CAFE24.ROOT_DOMAIN;
+var EC_API_DOMAIN = CAFE24.API_DOMAIN;
+var EC_TRANSLATE_LOG_STATUS = CAFE24.TRANSLATE_LOG_STATUS;
+var EC_GLOBAL_INFO = CAFE24.getDeprecatedNamespace('EC_GLOBAL_INFO');
+CAFE24.AVAILABLE_LANGUAGE = ["ko_KR","zh_CN","en_US","zh_TW","es_ES","pt_PT","vi_VN","ja_JP","en_PH"];
+CAFE24.AVAILABLE_LANGUAGE_CODES = {"ko_KR":"KOR","zh_CN":"CHN","en_US":"ENG","zh_TW":"TWN","es_ES":"ESP","pt_PT":"PRT","vi_VN":"VNM","ja_JP":"JPN","en_PH":"PHL"};
+var EC_AVAILABLE_LANGUAGE = CAFE24.AVAILABLE_LANGUAGE;
+var EC_AVAILABLE_LANGUAGE_CODES = CAFE24.AVAILABLE_LANGUAGE_CODES;
+CAFE24.GLOBAL_PRODUCT_LANGUAGE_CODES = {  
+sClearanceCategoryCode: '',
+sManualLink: '//support.cafe24.com/hc/ko/articles/7739013909529',
+sHsCodePopupLink: 'https://www.wcotradetools.org/en/harmonized-system',
+aCustomRegex: '"PHL" : "^[0-9]{8}[A-Z]?$"',
+sCountryCodeData: 'kor',
+sEnglishExampleURlForGlobal: '',
+aReverseAddressCountryCode: ["VNM","PHL"],
+aSizeGuideCountryAlign: '["US","UK","EU","KR","JP","CN"]',
+aIsSupportTran: ["ja_JP","zh_CN","zh_TW","en_US","vi_VN","en_PH","pt_PT","es_ES"]
+};
+var EC_GLOBAL_PRODUCT_LANGUAGE_CODES = CAFE24.getDeprecatedNamespace('EC_GLOBAL_PRODUCT_LANGUAGE_CODES');
+CAFE24.GLOBAL_ORDER_LANGUAGE_CODES = {
+aModifyOrderLanguage: {"KR":"ko_KR","JP":"ja_JP","CN":"zh_CN","TW":"zh_TW","VN":"vi_VN","PH":"en_PH"},
+aUseIdCardKeyCountry: ["CN","TW"],
+aLanguageWithCountryCode: {"zh_CN":["CN","CHN","HK","HNK"],"ja_JP":["JP","JPN"],"zh_TW":["TW","TWN"],"ko_KR":["KR","KOR"],"vi_VN":["VN","VNM"],"en_PH":["PH","PHL"]},
+aCheckDisplayRequiredIcon: ["ja_JP","zh_CN","zh_TW","en_US","vi_VN","en_PH"],
+aSetReceiverName: {"zh_CN":{"sCountry":"CN","bUseLastName":true},"zh_TW":{"sCountry":"TW","bUseLastName":false},"ja_JP":{"sCountry":"JP","bUseLastName":true}},
+aSetDeferPaymethodLanguage: {"ja_JP":"\uc77c\ubcf8","zh_CN":"\uc911\uad6d"},
+aUseDeferPaymethod: ["ja_JP","zh_CN"],
+aCheckShippingCompanyAndPaymethod: ["ja_JP","zh_CN"],
+aSetDeferPaymethodLanguageForShipping: {"ja_JP":"\u65e5\u672c","zh_CN":"\uc911\uad6d"},
+aCheckStoreByPaymethod: ["ja_JP","zh_CN"],
+aCheckIsEmailRequiredForJs: ["en_US","zh_CN","zh_TW","ja_JP","vi_VN","en_PH"],
+aSetIdCardKeyCountryLanguage: {"CN":"\uc911\uad6d\uc758","TW":"\ub300\ub9cc\uc758"},
+aReverseGlobalAddress: ["en_PH","vi_VN","PHL","VNM","VN","PH"],
+aNoCheckZipCode: ["KOR","JPN"],
+aNotPostCodeAPICountryList: ["en_US","es_ES","pt_PT","en_PH"],
+aEnableSearchExchangeAddr: ["KR","JP","CN","VN","TW","PH"],
+aDuplicatedBaseAddr: ["TW","JP"],
+aReverseAddressCountryCode: ["VN","PH"],
+aCheckZipCode: ["PHL","en_PH","PH"]
+};
+var EC_GLOBAL_ORDER_LANGUAGE_CODES = CAFE24.getDeprecatedNamespace('EC_GLOBAL_ORDER_LANGUAGE_CODES');
+CAFE24.GLOBAL_MEMBER_LANGUAGE_CODES = {  
+sAdminWebEditorLanguageCode: 'ko' ,
+oNotAvailDecimalPointLanguages: ["ko_KR","ja_JP","zh_TW","vi_VN"],
+oAddressCountryCode: {"KOR":"ko_KR","JPN":"ja_JP","CHN":"zh_CN","TWN":"zh_TW","VNM":"vi_VN","PHL":"en_PH"},
+};
+var EC_GLOBAL_MEMBER_LANGUAGE_CODES = CAFE24.getDeprecatedNamespace('EC_GLOBAL_MEMBER_LANGUAGE_CODES');
+CAFE24.GLOBAL_BOARD_LANGUAGE_CODES = {  
+bUseLegacyBoard: true
+};
+var EC_GLOBAL_BOARD_LANGUAGE_CODES = CAFE24.getDeprecatedNamespace('EC_GLOBAL_BOARD_LANGUAGE_CODES');
+CAFE24.GLOBAL_MALL_LANGUAGE_CODES = {
+oDesign: {
+oDesignAddReplaceInfo: {"group_id":"SKIN.ADD.ADMIN.DESIGNDETAIL","replacement":{"KR":"KOREAN","US":"ENGLISH","JP":"JAPANESE","CN":"SIMPLIFIED.CHINESE","TW":"TRADITIONAL.CHINESE","ES":"SPANISH","PT":"PORTUGUESE","PH":"ENGLISH"}},
+oDesignDetailLanguageCountryMap: {"KR":"ko_KR","JP":"ja_JP","CN":"zh_CN","TW":"zh_TW","US":"en_US","ES":"es_ES","PT":"pt_PT","PH":"en_PH"},
+oSmartDesignSwitchTipLink: {"edibot":{"img":"\/\/img.echosting.cafe24.com\/smartAdmin\/img\/design\/img_editor_dnd.png","link":"\/\/ecsupport.cafe24.com\/board\/free\/list.html?board_act=list&board_no=12&category_no=9&cate_no=9"},"smart":{"img":"\/\/img.echosting.cafe24.com\/smartAdmin\/img\/design\/ko_KR\/img_editor_smart.png","link":"\/\/sdsupport.cafe24.com"}},
+oSmartDesignDecoShopList: ["ko_KR","ja_JP","zh_CN","en_US","zh_TW","es_ES","pt_PT"],
+oSmartDesignDecoMultilingual: {"list":{"ko_KR":"KOREAN","en_US":"ENGLISH","ja_JP":"JAPANESE","zh_CN":"SIMPLIFIED.CHINESE","zh_TW":"TRADITIONAL.CHINESE","es_ES":"SPANISH","pt_PT":"PORTUGUESE","vi_VN":"VIETNAMESE"},"group_id":"EDITOR.LAYER.EDITING.DECO"},
+aSmartDesignModuleShopList: ["ko_KR","ja_JP","zh_CN","en_US","zh_TW","es_ES","pt_PT"]
+},
+oStore: {
+oMultiShopCurrencyInfo: {"en_US":{"currency":"USD"},"zh_CN":{"currency":"USD","sub_currency":"CNY"},"ja_JP":{"currency":"JPY"},"zh_TW":{"currency":"TWD"},"es_ES":{"currency":"EUR"},"pt_PT":{"currency":"EUR"},"ko_KR":{"currency":"KRW"},"vi_VN":{"currency":"VND"},"en_PH":{"currency":"PHP"}},
+oBrowserRedirectLanguage: {"ko":{"primary":"ko_KR","secondary":"en_US"},"en":{"detail":{"en-ph":{"primary":"en_PH","secondary":"en_US"},"en-us":{"primary":"en_US","secondary":"es_ES"},"default":{"primary":"en_US","secondary":"es_ES"}}},"ja":{"primary":"ja_JP","secondary":"en_US"},"zh":{"detail":{"zh-cn":{"primary":"zh_CN","secondary":"en_US"},"zh-tw":{"primary":"zh_TW","secondary":"zh_CN"},"default":{"primary":"en_US","secondary":"ko_KR"}}},"es":{"primary":"es_ES","secondary":"en_US"},"pt":{"primary":"pt_PT","secondary":"en_US"},"vi":{"primary":"vi_VN","secondary":"en_US"},"default":{"primary":"en_US","secondary":"ko_KR"}},
+aChangeableLanguages: ["en_US","ja_JP","ko_KR"],
+aNoZipCodeLanguage: ["ko_KR","ja_JP"]
+},
+oMobile: {
+sSmartWebAppFaqUrl: "https://support.cafe24.com/hc/ko/articles/8466586607641",
+sAmpFaqUrl: "https://ecsupport.cafe24.com/board/free/read.html?no=1864&board_no=5&category_no=13&cate_no=13&category_no=13&category_no=13",
+},
+oPromotion: {
+bQrCodeAvailable: true,
+bSnsMarketingAvailable: true
+},
+oShippingReverseAddressLanguage: ["vi_VN","en_PH"] ,
+oGlobalStandardSwitchHelpCodeLink: {"SH.DS":{"link":"\/\/serviceguide.cafe24shop.com\/en_PH\/SH.DS.html"},"PR.DS":{"link":"\/\/serviceguide.cafe24shop.com\/en_PH\/PR.DS.html"},"OR.SM.BO":{"link":"\/\/serviceguide.cafe24shop.com\/en_PH\/OR.SM.BO.html"},"DE.DS":{"link":"\/\/serviceguide.cafe24shop.com\/en_PH\/DE.DS.html"},"MB.DS":{"link":"\/\/serviceguide.cafe24shop.com\/en_PH\/MB.DS.html"},"PM.DS":{"link":"\/\/serviceguide.cafe24shop.com\/en_PH\/PM.DS.html"}},
+getAdminMainLocaleLanguage: function(sSkinLocaleCode) {
+var oLocaleData = [];
+var locale = "";
+var shopLangName = "";
+if (sSkinLocaleCode == "US") {
+locale = "en_US";
+shopLangName = "ENGLISH";
+} else if (sSkinLocaleCode == "JP") {
+locale = "ja_JP";
+shopLangName = "JAPANESE";
+} else if (sSkinLocaleCode == "CN") {
+locale = "zh_CN";
+shopLangName = "SIMPLIFIED.CHINESE";
+} else if (sSkinLocaleCode == "TW") {
+locale = "zh_TW";
+shopLangName = "TRADITIONAL.CHINESE";
+} else if (sSkinLocaleCode == "ES") {
+locale = "es_ES";
+shopLangName = "SPANISH";
+} else if (sSkinLocaleCode == "PT") {
+locale = "pt_PT";
+shopLangName = "PORTUGUESE";
+} else if (sSkinLocaleCode == "VN") {
+locale = "vi_VN";
+shopLangName = "VIETNAMESE";
+} else if(sSkinLocaleCode == "PH") {
+locale = "en_PH";
+shopLangName = "ENGLISH.PH";
+}
+oLocaleData["locale"] = locale;
+oLocaleData["shopLangName"] = shopLangName;
+return oLocaleData;
+}
+};
+var EC_GLOBAL_MALL_LANGUAGE_CODES = CAFE24.getDeprecatedNamespace('EC_GLOBAL_MALL_LANGUAGE_CODES');
+CAFE24.GLOBAL_DATETIME_INFO = {
+oConstants: {"STANDARD_DATE_REGEX":"\/^[12]\\d{3}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])( ([01]\\d|2[0-3]):[0-5]\\d(:[0-5]\\d)?)?$\/","IN_ZONE":"inZone","OUT_ZONE":"outZone","IN_FORMAT":"inFormat","OUT_FORMAT":"outFormat","IN_DATE_FORMAT":"inDateFormat","IN_TIME_FORMAT":"inTimeFormat","OUT_DATE_FORMAT":"outDateFormat","OUT_TIME_FORMAT":"outTimeFormat","IN_FORMAT_DATE_ONLY":1,"IN_FORMAT_TIME_ONLY":2,"IN_FORMAT_ALL":3,"OUT_FORMAT_DATE_ONLY":1,"OUT_FORMAT_TIME_ONLY":2,"OUT_FORMAT_ALL":3,"DATE_ONLY":"YYYY-MM-DD","TIME_ONLY":"HH:mm:ss","FULL_TIME":"YYYY-MM-DD HH:mm:ss","ISO_8601":"YYYY-MM-DD[T]HH:mm:ssZ","YEAR_ONLY":"YYYY","MONTH_ONLY":"MM","DAY_ONLY":"DD","WEEK_ONLY":"e","TIME_H_I_ONLY":"HH:mm","TIME_HOUR_ONLY":"HH","TIME_MINUTE_ONLY":"mm","POSTGRE_FULL_TIME":"YYYY-MM-DD HH24:MI:SS","POSTGRE_TIME_ONLY":" HH24:MI:SS","MICRO_SECOND_ONLY":"u","SEOUL":"Asia\/Seoul","TOKYO":"Asia\/Tokyo","SHANGHAI":"Asia\/Shanghai","TAIPEI":"Asia\/Taipei","HANOI":"Asia\/Bangkok","LOS_ANGELES":"America\/Los_Angeles","LISBON":"Europe\/Lisbon","MADRID":"Europe\/Madrid","SINGAPORE":"Asia\/Singapore","UTC":"Etc\/UTC","MAX_DATETIME":"9999-12-31 23:59:59"},
+oOptions: {"inZone":"Asia\/Seoul","inFormat":"YYYY-MM-DD HH:mm:ss","inDateFormat":"YYYY-MM-DD","inTimeFormat":"HH:mm:ss","outZone":"Asia\/Seoul","outFormat":"YYYY-MM-DD HH:mm:ss","outDateFormat":"YYYY-MM-DD","outTimeFormat":"HH:mm:ss"},
+oPolicies: {"shop":{"outZone":"Asia\/Seoul","outFormat":"YYYY-MM-DD HH:mm:ss","outDateFormat":"YYYY-MM-DD","outTimeFormat":"HH:mm:ss"}},
+sOverrideTimezone: '',
+sMomentNamespace: 'EC_GLOBAL_MOMENT'
+};
+CAFE24.FRONT_JS_CONFIG_MANAGE = {"sSmartBannerScriptUrl":"https:\/\/app4you.cafe24.com\/SmartBanner\/tunnel\/scriptTags?vs=1563164396689206","sMallId":"funpet","sDefaultAppDomain":"https:\/\/app4you.cafe24.com"};
+var EC_FRONT_JS_CONFIG_MANAGE = CAFE24.getDeprecatedNamespace('EC_FRONT_JS_CONFIG_MANAGE');
+CAFE24.FRONT_JS_CONFIG_MEMBER = {"sAuthUrl":"https:\/\/ipin-ec.cafe24.com\/certify\/v1\/?action=auth"};
+var EC_FRONT_JS_CONFIG_MEMBER = CAFE24.getDeprecatedNamespace('EC_FRONT_JS_CONFIG_MEMBER');
+CAFE24.FRONT_JS_CONFIG_SHOP = {"search_period":[],"calendar_config":{"maxDate":"2028-11-19","locale":"ko"},"aProductPurchaseInfo_65":{"bIsSuccess":true,"sMessage":"","bReplaceLoginPage":false,"bIsDisplayPurchaseButton":true},"aProductPurchaseInfo_243":{"bIsSuccess":true,"sMessage":"","bReplaceLoginPage":false,"bIsDisplayPurchaseButton":true},"aProductPurchaseInfo_18":{"bIsSuccess":true,"sMessage":"","bReplaceLoginPage":false,"bIsDisplayPurchaseButton":true},"aProductPurchaseInfo_60":{"bIsSuccess":true,"sMessage":"","bReplaceLoginPage":false,"bIsDisplayPurchaseButton":true},"aProductPurchaseInfo_54":{"bIsSuccess":true,"sMessage":"","bReplaceLoginPage":false,"bIsDisplayPurchaseButton":true},"aProductPurchaseInfo_110":{"bIsSuccess":true,"sMessage":"","bReplaceLoginPage":false,"bIsDisplayPurchaseButton":true},"aProductPurchaseInfo_77":{"bIsSuccess":true,"sMessage":"","bReplaceLoginPage":false,"bIsDisplayPurchaseButton":true},"aProductPurchaseInfo_249":{"bIsSuccess":true,"sMessage":"","bReplaceLoginPage":false,"bIsDisplayPurchaseButton":true},"aProductPurchaseInfo_236":{"bIsSuccess":true,"sMessage":"","bReplaceLoginPage":false,"bIsDisplayPurchaseButton":true},"aProductPurchaseInfo_169":{"bIsSuccess":true,"sMessage":"","bReplaceLoginPage":false,"bIsDisplayPurchaseButton":true},"aProductPurchaseInfo_68":{"bIsSuccess":true,"sMessage":"","bReplaceLoginPage":false,"bIsDisplayPurchaseButton":true},"aProductPurchaseInfo_119":{"bIsSuccess":true,"sMessage":"","bReplaceLoginPage":false,"bIsDisplayPurchaseButton":true},"aProductPurchaseInfo_59":{"bIsSuccess":true,"sMessage":"","bReplaceLoginPage":false,"bIsDisplayPurchaseButton":true},"aProductPurchaseInfo_155":{"bIsSuccess":true,"sMessage":"","bReplaceLoginPage":false,"bIsDisplayPurchaseButton":true},"aProductPurchaseInfo_70":{"bIsSuccess":true,"sMessage":"","bReplaceLoginPage":false,"bIsDisplayPurchaseButton":true},"aProductPurchaseInfo_125":{"bIsSuccess":true,"sMessage":"","bReplaceLoginPage":false,"bIsDisplayPurchaseButton":true},"aProductPurchaseInfo_166":{"bIsSuccess":true,"sMessage":"","bReplaceLoginPage":false,"bIsDisplayPurchaseButton":true},"recent_count":4,"adult19BaseTinyImage":"funpet_adult.png","adult19Warning":"F","cdnUrl":""};
+var EC_FRONT_JS_CONFIG_SHOP = CAFE24.getDeprecatedNamespace('EC_FRONT_JS_CONFIG_SHOP');
+typeof window.CAFE24 === "undefined" && (window.CAFE24 = {});
+CAFE24.BOARD = {"config_2":{"board_no":2,"use_block":"F","use_report":"F"},"config_3":{"board_no":3,"use_block":"F","use_report":"F"}};
+CAFE24.FRONTEND = {"IS_RENDERED_LOGIN":"F","FW_MANIFEST_CACHE_REVISION":2611181523,"IS_WEB_VIEW":"F"};
+CAFE24.ROUTE = {"is_mobile":false,"is_need_route":false,"language_code":"ZZ","path":{"origin":"\/product\/list.html","result":"\/product\/list.html","prefix":""},"shop_no":0,"skin_code":"default","support_language_list":{"ar":"ar_EG","ar-EG":"ar_EG","de":"de_DE","de-DE":"de_DE","en":"en_US","en-IN":"en_IN","en-PH":"en_PH","en-US":"en_US","es":"es_ES","es-ES":"es_ES","hi":"hi_IN","hi-IN":"hi_IN","id":"id_ID","id-ID":"id_ID","it":"it_IT","it-IT":"it_IT","ja":"ja_JP","ja-JP":"ja_JP","ko":"ko_KR","ko-KR":"ko_KR","ms":"ms_MY","ms-MY":"ms_MY","pt":"pt_PT","pt-PT":"pt_PT","ru":"ru_RU","ru-RU":"ru_RU","th":"th_TH","th-TH":"th_TH","tr":"tr_TR","tr-TR":"tr_TR","vi":"vi_VN","vi-VN":"vi_VN","zh":"zh_CN","zh-CN":"zh_CN","zh-HK":"zh_HK","zh-MO":"zh_MO","zh-SG":"zh_SG","zh-TW":"zh_TW"}};
+</script>
+<link rel="stylesheet" type="text/css" href="//img.echosting.cafe24.com/editors/froala/css/froala_style_ec.min.css?vs=2611181523" charset="utf-8"/>
+
+<link rel="stylesheet" type="text/css" href="/ind-script/optimizer.php?filename=ldExDsIwDAXQPcrKOcwAF4AbIHEAJ3VRVDe2HFeC21MmKBISWb_-8x-sJjfDGYyaLJYJcmswmlSHLPMsNa7BTn-3KIcmvHiRGpLcu-qLe98A44OsBzgmpi4gGrhUCglr_drikuBaFPMEl88rZ2SqAxoc4jHuYWR0LXnaYlSFk6ANW7vGMb3imFjy1EeMVMz_Me9fPgE&type=css&k=14c70ebc0a9f7f23e5da8ec1ff8a906067997263&t=1756973491"  /><link rel="stylesheet" type="text/css" href="/ind-script/optimizer_user.php?filename=K05J5U5JLc5Mz9Mvzs7MM9IP9eR2c_RzcfRz99dPLi7WL81M407Oz83Nz-MBckWLiVGfk1iZX1pCvPrSzOxMEpTn5qck5hBW7pafV-JYnlqcn5sK1poG5HMlQgSw6wapAhpempOqD_GCfnJ-XllqUXFmfl5BMkgPAA&type=css&k=95650af6e8447fc8d08ecda5069aae43e14e25e5&t=1473807891&user=T"  />
+<style type="text/css">
+
+</style>
+<title>토종해수어 - 파랑바다</title></head>
+
+<body id="main">
+<!-- 본문 바로가기 : 브라우저에서 Tab 키를 눌렀을때 하단 본문으로 바로 갈 수 있는 링크가 활성화 됩니다. -->
+<div id="skipNavigation">
+    <p><a href="#UIF_LayoutWrap">본문 바로가기</a></p>
+</div>
+<!-- //본문 바로가기 -->
+
+<!-- 상단 배너 -->
+<div id="UIF_TopBanner" class="UIF_TopBanner">
+</div>
+<!-- //상단 배너 -->
+
+<!-- 상단 유틸메뉴 영역 -->
+<div id="UIF_HeaderWrap_A">
+	<div class="HeaderWrap_Inner">
+			<!-- 유틸리티 메뉴 -->
+			<nav id="UIF_Utilmenu" class="UIF_Utilmenu">
+				<div class="Utilmenu_Inner fa-asterisk">
+					<div class="xans-element- xans-layout xans-layout-statelogoff "><ul>
+							<li><a href="/">HOME</a></li>
+							<li><a href="/myshop/index.html">MY SHOP</a></li>
+							<li><a href="/myshop/order/list.html">MY ORDER</a></li>
+							<li><a href="/order/basket.html">SHOPPING CART <span class="BasketCount displaynone"></span></a></li>
+							<li><a href="/link/bookmark.html" target="_blank" onclick="winPop(this.href); return false;" class="xans-element- xans-layout xans-layout-bookmark "><span>BOOKMARK</span>
+</a>
+</li>
+							<li><a href="/link/shortcut.html" target="_blank" onclick="winPop(this.href); return false;" class="xans-element- xans-layout xans-layout-shortcut ">QUICK LINK
+</a>
+</li>
+						</ul>
+</div>
+										<div class="xans-element- xans-layout xans-layout-multishoplist MultiShopLink "><ul class="marginL20">
+							<li><a>MULTI SHOP</a></li>
+						</ul>
+<ul class="xans-element- xans-layout xans-layout-multishoplistitem MultiShop"><li class="xans-record-">
+								<a href="http://parangbada.com/">
+									<img src="http://img.cafe24.com/img/common/global/ko_KR_32x24.png" alt=""/>
+									 <span>한국어</span>
+									<span>KRW</span>
+								</a>
+							</li>
+</ul>
+</div>
+				</div>
+			</nav>
+			<!-- //유틸리티 메뉴 -->
+
+			<!-- 로그인 / 회원가입 버튼 -->
+			<nav id="UIF_Topmenu" class="UIF_Topmenu">
+				<div class="xans-element- xans-layout xans-layout-statelogoff "><ul>
+						<li><a href="/member/login.html" class="fa-sign-in"><span>LOGIN</span></a></li>
+						<li><a href="/member/join.html" class="fa-user-plus"><span>MEMBER</span></a></li>
+					</ul>
+</div>
+							</nav>
+			<!-- //로그인 / 회원가입 버튼 -->
+	</div>
+</div>
+<!-- //상단 유틸메뉴 영역 -->
+
+<!-- 상단 로고 및 이미지 영역 -->
+<div id="UIF_HeaderWrap_B">
+	<div class="HeaderWrap_Inner">
+			<div class="xans-element- xans-layout xans-layout-logotop "><!-- 관리자 쇼핑몰 타이틀 연동 -->
+<!-- <a href="/index.html">파랑바다</a> -->
+<!-- 관리자 쇼핑몰 이미지 타이틀 연동 -->
+<a href="/index.html"><img src="/web/upload/category/logo/3ccfd5d803af47bd57f3d29ea13e27b7_4_top.jpg" alt="로고"/></a>
+</div>
+	</div>
+</div>
+<!-- //상단 로고 및 이미지 영역 -->
+
+<!-- 상단 글로벌 메뉴 영역 -->
+<div id="UIF_HeaderWrap_C" class="ScrollC_OFF">
+	<div class="HeaderWrap_Inner">
+			<div id="UIF_MenuWrap" class="xans-element- xans-layout xans-layout-category"><h2>전체상품카테고리</h2>
+<span id="UIF_PushMenu_ShowTop" class="MenuAll fa-navicon"></span>
+<form id="searchBarForm" name="" action="/product/search.html" method="get" target="_self" enctype="multipart/form-data" >
+<input id="banner_action" name="banner_action" value="" type="hidden"  /><div id="UIF_SearchBar" class="xans-element- xans-layout xans-layout-searchheader UIF_SearchBar "><!--
+						$product_page=/product/detail.html
+						$category_page=/product/list.html
+					-->
+<fieldset>
+						<legend>검색</legend>
+						<input id="keyword" name="keyword" fw-filter="" fw-label="검색어" fw-msg="" class="inputTypeText" placeholder="" onmousedown="SEARCH_BANNER.clickSearchForm(this)" value="" type="text"  />						<!--<input class="UIF_SearchBar-input" placeholder="찾으시는 키워드를 입력하세요" type="text" value="" name="search" id="search"/>-->
+						<input class="UIF_SearchBar-submit" type="submit" onclick="SEARCH_BANNER.submitSearchBanner(this); return false;"/>
+						 <span class="UIF_SearchBar-icon fa-search"></span>
+					<fieldset>
+				</fieldset>
+</fieldset>
+</div>
+</form><script src="/UI_FANDANGO/js/uif_search.js"></script>
+<script>
+					new UISearch( document.getElementById( 'UIF_SearchBar' ) );
+				</script>
+<ul id="Category_Menu" class="Category_Menu">
+					<li class="xans-record-"><a href="/product/list.html?cate_no=24">토종해수어</a></li>
+					<li class="xans-record-"><a href="/product/list.html?cate_no=50">토종산호</a></li>
+					<li class="xans-record-"><a href="/product/list.html?cate_no=25">토종무척추생물</a></li>
+<li class="xans-record-"><a href="/product/list.html?cate_no=26">해초</a></li>
+<li class="xans-record-"><a href="/product/list.html?cate_no=48">아크릴수조</a></li>
+<li class="xans-record-"><a href="/product/list.html?cate_no=27">장비·용품</a></li>
+<li class="xans-record-"><a href="/product/list.html?cate_no=28">개인결제창</a></li>
+				</ul>
+</div>
+	</div>
+</div>
+<!-- //상단 글로벌 메뉴 영역 -->
+
+<!-- 바디 레이아웃 -->
+<div id="UIF_LayoutWrap">
+
+		<div id="UIF_ContentsWrap">
+
+			<!-- 불러들인 컨텐츠 영역 -->
+			<div id="UIF_Contents">
+				
+<div class="xans-element- xans-product xans-product-headcategory path "><span>현재 위치</span>
+<ol>
+		<li class="fa-home"><a href="/">홈</a></li>
+		<li class="  fa-angle-right"><a href="/product/list.html?cate_no=24">토종해수어</a></li>
+		<li class="displaynone  fa-angle-right"><a href="/product/list.html"></a></li>
+		<li class="displaynone  fa-angle-right"><a href="/product/list.html"></a></li>
+		<li class="displaynone  fa-angle-right"><strong><a href="/product/list.html"></a></strong></li>
+	</ol>
+</div>
+<div class="xans-element- xans-product xans-product-headcategory titleArea "><h2>토종해수어</h2>
+</div>
+<div class="xans-element- xans-product xans-product-menupackage UIF_SubCategory "><ul class="menuCategory">
+        <!-- 참고 : 뉴상품관리 전용 모듈입니다. 뉴상품관리 이외의 곳에서 사용하면 정상동작하지 않습니다. -->
+        <!-- //참고 -->
+    </ul>
+</div>
+<!-- //이미지창인데 이미지를 어떻게 바꾸는지몰라서 비활성화해놓음
+<div class="subimgArea" module="product_headcategory">
+	{$top_image1_tag}{$top_image2_tag}{$top_image3_tag}
+</div>
+-->
+<div class="UIF_LayoutUpWrap">
+
+<!-- 추천상품 -->
+<div class="xans-element- xans-product xans-product-listrecommend UIF_ProductWrap clearboth"><!--
+        $count = 10
+        $basket_result = /product/add_basket.html
+        $basket_option = /product/basket_option.html
+    -->
+<h2 class="Item_Title2">Hit Items</h2>
+<ul class="ProductList Column5">
+        <li id="anchorBoxId_65" class="Item xans-record-">
+			<a href="/product/detail.html?product_no=65&cate_no=24&display_group=2" name="anchorBoxName_65" class="ImgBox_Link">
+				<div class="ImgBox">
+					<img src="//parangbada.com/web/product/medium/202611/df15968b4a9f9aff7d3e82329aab2530.jpg" id="eListPrdImage65_2" alt="그물코쥐치 - white-spotted pigmy filefish" class="Thumb"/>
+					 <span class="data_price">/5000//</span>
+					<div class="SaleRate_Mark off"></div>
+				</div>
+			</a>
+			<div class="InfoBox">
+				<div class="ProductIcon">
+					<div class="icon">  <img src="//img.echosting.cafe24.com/design/skin/admin/ko_KR/ico_product_recommended.gif"  class="icon_img" alt="추천" /> <img src="//img.echosting.cafe24.com/design/skin/admin/ko_KR/ico_product_new.gif"  class="icon_img" alt="New" />  </div>
+				</div>
+				<p class="ProductName">
+					<a href="/product/detail.html?product_no=65&cate_no=24&display_group=2" class=""><span class="title displaynone"><span class="" style="font-size:12px;color:#555555;">상품명</span> :</span> <span class="" style="font-size:12px;color:#555555;">그물코쥐치 - white-spotted pigmy filefish</span></a>
+				</p>
+				<div class="xans-element- xans-product xans-product-listitem ProductItemBox"><p class=" xans-record-"><strong class="title "><span class="" style="font-size:12px;color:#555555;">배송방법</span> :</strong> <span class="" style="font-size:12px;color:#555555;">고객직접선택</span></p>
+<p class=" xans-record-"><strong class="title "><span class="" style="font-size:12px;color:#555555;">배송비</span> :</strong> <span class="" style="font-size:12px;color:#555555;">고객직접선택</span></p>
+<p class=" xans-record-"><strong class="title "><span class="" style="font-size:12px;color:#555555;">국내·해외배송</span> :</strong> <span class="" style="font-size:12px;color:#555555;">국내배송</span></p>
+<p class=" xans-record-"><strong class="title displaynone"><span class="" style="font-size:12px;color:#555555;">제조사</span> :</strong> <span class="" style="font-size:12px;color:#555555;">자체제작</span></p>
+<p class=" xans-record-"><strong class="title "><span class="" style="font-size:12px;color:#555555;">트렌드</span> :</strong> <span class="" style="font-size:12px;color:#555555;">기본트렌드</span></p>
+<p class=" xans-record-"><strong class="title displaynone"><span class="" style="font-size:12px;color:#008BCC;font-weight:bold;">판매가</span> :</strong> <span class="" style="font-size:12px;color:#008BCC;font-weight:bold;">5,000원</span><span id="span_product_tax_type_text" style=""> </span></p>
+</div>
+				<div class="OverBtn"> <img src="//img.echosting.cafe24.com/design/skin/admin/ko_KR/btn_prd_zoom.gif"  onClick="zoom('65', '24', '2','', '');" style="cursor:pointer" alt="상품 큰 이미지 보기" /> </div>
+			</div>
+        </li>
+        <li id="anchorBoxId_243" class="Item xans-record-">
+			<a href="/product/detail.html?product_no=243&cate_no=24&display_group=2" name="anchorBoxName_243" class="ImgBox_Link">
+				<div class="ImgBox">
+					<img src="//parangbada.com/web/product/medium/202611/e7951e36c7772c26e23b079d11f02062.jpeg" id="eListPrdImage243_2" alt="강도다리" class="Thumb"/>
+					 <span class="data_price">/8000//</span>
+					<div class="SaleRate_Mark off"></div>
+				</div>
+			</a>
+			<div class="InfoBox">
+				<div class="ProductIcon">
+					<div class="icon">  <img src="//img.echosting.cafe24.com/design/skin/admin/ko_KR/ico_product_recommended.gif"  class="icon_img" alt="추천" /> <img src="//img.echosting.cafe24.com/design/skin/admin/ko_KR/ico_product_new.gif"  class="icon_img" alt="New" />  </div>
+				</div>
+				<p class="ProductName">
+					<a href="/product/detail.html?product_no=243&cate_no=24&display_group=2" class=""><span class="title displaynone"><span class="" style="font-size:12px;color:#555555;">상품명</span> :</span> <span class="" style="font-size:12px;color:#555555;">강도다리</span></a>
+				</p>
+				<div class="xans-element- xans-product xans-product-listitem ProductItemBox"><p class=" xans-record-"><strong class="title "><span class="" style="font-size:12px;color:#555555;">배송방법</span> :</strong> <span class="" style="font-size:12px;color:#555555;">고객직접선택</span></p>
+<p class=" xans-record-"><strong class="title "><span class="" style="font-size:12px;color:#555555;">배송비</span> :</strong> <span class="" style="font-size:12px;color:#555555;">고객직접선택</span></p>
+<p class=" xans-record-"><strong class="title "><span class="" style="font-size:12px;color:#555555;">국내·해외배송</span> :</strong> <span class="" style="font-size:12px;color:#555555;">국내배송</span></p>
+<p class=" xans-record-"><strong class="title displaynone"><span class="" style="font-size:12px;color:#555555;">제조사</span> :</strong> <span class="" style="font-size:12px;color:#555555;">자체제작</span></p>
+<p class=" xans-record-"><strong class="title "><span class="" style="font-size:12px;color:#555555;">트렌드</span> :</strong> <span class="" style="font-size:12px;color:#555555;">기본트렌드</span></p>
+<p class=" xans-record-"><strong class="title displaynone"><span class="" style="font-size:12px;color:#008BCC;font-weight:bold;">판매가</span> :</strong> <span class="" style="font-size:12px;color:#008BCC;font-weight:bold;">8,000원</span><span id="span_product_tax_type_text" style=""> </span></p>
+</div>
+				<div class="OverBtn"> <img src="//img.echosting.cafe24.com/design/skin/admin/ko_KR/btn_prd_zoom.gif"  onClick="zoom('243', '24', '2','', '');" style="cursor:pointer" alt="상품 큰 이미지 보기" /> </div>
+			</div>
+        </li>
+<li id="anchorBoxId_18" class="Item xans-record-">
+			<a href="/product/detail.html?product_no=18&cate_no=24&display_group=2" name="anchorBoxName_18" class="ImgBox_Link">
+				<div class="ImgBox">
+					<img src="//parangbada.com/web/product/medium/202611/d0083aafcd37cacc1d3fa2b31be458f4.jpg" id="eListPrdImage18_2" alt="앞동갈베도라치 - elegant blenny" class="Thumb"/>
+					 <span class="data_price">/15000//</span>
+					<div class="SaleRate_Mark off"></div>
+				</div>
+			</a>
+			<div class="InfoBox">
+				<div class="ProductIcon">
+					<div class="icon">  <img src="//img.echosting.cafe24.com/design/skin/admin/ko_KR/ico_product_recommended.gif"  class="icon_img" alt="추천" />   </div>
+				</div>
+				<p class="ProductName">
+					<a href="/product/detail.html?product_no=18&cate_no=24&display_group=2" class=""><span class="title displaynone"><span class="" style="font-size:12px;color:#555555;">상품명</span> :</span> <span class="" style="font-size:12px;color:#555555;">앞동갈베도라치 - elegant blenny</span></a>
+				</p>
+				<div class="xans-element- xans-product xans-product-listitem ProductItemBox"><p class=" xans-record-"><strong class="title "><span class="" style="font-size:12px;color:#555555;">배송방법</span> :</strong> <span class="" style="font-size:12px;color:#555555;">고객직접선택</span></p>
+<p class=" xans-record-"><strong class="title "><span class="" style="font-size:12px;color:#555555;">배송비</span> :</strong> <span class="" style="font-size:12px;color:#555555;">고객직접선택</span></p>
+<p class=" xans-record-"><strong class="title "><span class="" style="font-size:12px;color:#555555;">국내·해외배송</span> :</strong> <span class="" style="font-size:12px;color:#555555;">국내배송</span></p>
+<p class=" xans-record-"><strong class="title displaynone"><span class="" style="font-size:12px;color:#555555;">제조사</span> :</strong> <span class="" style="font-size:12px;color:#555555;">자체제작</span></p>
+<p class=" xans-record-"><strong class="title "><span class="" style="font-size:12px;color:#555555;">트렌드</span> :</strong> <span class="" style="font-size:12px;color:#555555;">기본트렌드</span></p>
+<p class=" xans-record-"><strong class="title displaynone"><span class="" style="font-size:12px;color:#008BCC;font-weight:bold;">판매가</span> :</strong> <span class="" style="font-size:12px;color:#008BCC;font-weight:bold;">15,000원</span><span id="span_product_tax_type_text" style=""> </span></p>
+</div>
+				<div class="OverBtn"> <img src="//img.echosting.cafe24.com/design/skin/admin/ko_KR/btn_prd_zoom.gif"  onClick="zoom('18', '24', '2','', '');" style="cursor:pointer" alt="상품 큰 이미지 보기" /> </div>
+			</div>
+        </li>
+<li id="anchorBoxId_60" class="Item xans-record-">
+			<a href="/product/detail.html?product_no=60&cate_no=24&display_group=2" name="anchorBoxName_60" class="ImgBox_Link">
+				<div class="ImgBox">
+					<img src="//parangbada.com/web/product/medium/202611/d717a2c481d228e1ae128511d3b8c236.jpeg" id="eListPrdImage60_2" alt="거북복 - box fish" class="Thumb"/>
+					 <span class="data_price">/18000//</span>
+					<div class="SaleRate_Mark off"></div>
+				</div>
+			</a>
+			<div class="InfoBox">
+				<div class="ProductIcon">
+					<div class="icon">  <img src="//img.echosting.cafe24.com/design/skin/admin/ko_KR/ico_product_recommended.gif"  class="icon_img" alt="추천" /> <img src="//img.echosting.cafe24.com/design/skin/admin/ko_KR/ico_product_new.gif"  class="icon_img" alt="New" />  </div>
+				</div>
+				<p class="ProductName">
+					<a href="/product/detail.html?product_no=60&cate_no=24&display_group=2" class=""><span class="title displaynone"><span class="" style="font-size:12px;color:#555555;">상품명</span> :</span> <span class="" style="font-size:12px;color:#555555;">거북복 - box fish</span></a>
+				</p>
+				<div class="xans-element- xans-product xans-product-listitem ProductItemBox"><p class=" xans-record-"><strong class="title "><span class="" style="font-size:12px;color:#555555;">배송방법</span> :</strong> <span class="" style="font-size:12px;color:#555555;">고객직접선택</span></p>
+<p class=" xans-record-"><strong class="title "><span class="" style="font-size:12px;color:#555555;">배송비</span> :</strong> <span class="" style="font-size:12px;color:#555555;">고객직접선택</span></p>
+<p class=" xans-record-"><strong class="title "><span class="" style="font-size:12px;color:#555555;">국내·해외배송</span> :</strong> <span class="" style="font-size:12px;color:#555555;">국내배송</span></p>
+<p class=" xans-record-"><strong class="title displaynone"><span class="" style="font-size:12px;color:#555555;">제조사</span> :</strong> <span class="" style="font-size:12px;color:#555555;">자체제작</span></p>
+<p class=" xans-record-"><strong class="title "><span class="" style="font-size:12px;color:#555555;">트렌드</span> :</strong> <span class="" style="font-size:12px;color:#555555;">기본트렌드</span></p>
+<p class=" xans-record-"><strong class="title displaynone"><span class="" style="font-size:12px;color:#008BCC;font-weight:bold;">판매가</span> :</strong> <span class="" style="font-size:12px;color:#008BCC;font-weight:bold;">18,000원</span><span id="span_product_tax_type_text" style=""> </span></p>
+</div>
+				<div class="OverBtn"> <img src="//img.echosting.cafe24.com/design/skin/admin/ko_KR/btn_prd_zoom.gif"  onClick="zoom('60', '24', '2','', '');" style="cursor:pointer" alt="상품 큰 이미지 보기" /> </div>
+			</div>
+        </li>
+<li id="anchorBoxId_54" class="Item xans-record-">
+			<a href="/product/detail.html?product_no=54&cate_no=24&display_group=2" name="anchorBoxName_54" class="ImgBox_Link">
+				<div class="ImgBox">
+					<img src="//parangbada.com/web/product/medium/202611/5bc0dde130bccee32c147aabb2501ad6.jpg" id="eListPrdImage54_2" alt="미역치 - redfin velvetfish" class="Thumb"/>
+					 <span class="data_price">/9000//</span>
+					<div class="SaleRate_Mark off"></div>
+				</div>
+			</a>
+			<div class="InfoBox">
+				<div class="ProductIcon">
+					<div class="icon">  <img src="//img.echosting.cafe24.com/design/skin/admin/ko_KR/ico_product_recommended.gif"  class="icon_img" alt="추천" />   </div>
+				</div>
+				<p class="ProductName">
+					<a href="/product/detail.html?product_no=54&cate_no=24&display_group=2" class=""><span class="title displaynone"><span class="" style="font-size:12px;color:#555555;">상품명</span> :</span> <span class="" style="font-size:12px;color:#555555;">미역치 - redfin velvetfish</span></a>
+				</p>
+				<div class="xans-element- xans-product xans-product-listitem ProductItemBox"><p class=" xans-record-"><strong class="title "><span class="" style="font-size:12px;color:#555555;">배송방법</span> :</strong> <span class="" style="font-size:12px;color:#555555;">고객직접선택</span></p>
+<p class=" xans-record-"><strong class="title "><span class="" style="font-size:12px;color:#555555;">배송비</span> :</strong> <span class="" style="font-size:12px;color:#555555;">고객직접선택</span></p>
+<p class=" xans-record-"><strong class="title "><span class="" style="font-size:12px;color:#555555;">국내·해외배송</span> :</strong> <span class="" style="font-size:12px;color:#555555;">국내배송</span></p>
+<p class=" xans-record-"><strong class="title displaynone"><span class="" style="font-size:12px;color:#555555;">제조사</span> :</strong> <span class="" style="font-size:12px;color:#555555;">자체제작</span></p>
+<p class=" xans-record-"><strong class="title "><span class="" style="font-size:12px;color:#555555;">트렌드</span> :</strong> <span class="" style="font-size:12px;color:#555555;">기본트렌드</span></p>
+<p class=" xans-record-"><strong class="title displaynone"><span class="" style="font-size:12px;color:#008BCC;font-weight:bold;">판매가</span> :</strong> <span class="" style="font-size:12px;color:#008BCC;font-weight:bold;">9,000원</span><span id="span_product_tax_type_text" style=""> </span></p>
+</div>
+				<div class="OverBtn"> <img src="//img.echosting.cafe24.com/design/skin/admin/ko_KR/btn_prd_zoom.gif"  onClick="zoom('54', '24', '2','', '');" style="cursor:pointer" alt="상품 큰 이미지 보기" /> </div>
+			</div>
+        </li>
+<li id="anchorBoxId_110" class="Item xans-record-">
+			<a href="/product/detail.html?product_no=110&cate_no=24&display_group=2" name="anchorBoxName_110" class="ImgBox_Link">
+				<div class="ImgBox">
+					<img src="//parangbada.com/web/product/medium/202611/108facea4fe6d026243a06fbf5f7d615.jpg" id="eListPrdImage110_2" alt="능성어 - [sea bass/ convict grouper/ sevenband grouper]" class="Thumb"/>
+					 <span class="data_price">/18000//</span>
+					<div class="SaleRate_Mark off"></div>
+				</div>
+			</a>
+			<div class="InfoBox">
+				<div class="ProductIcon">
+					<div class="icon">  <img src="//img.echosting.cafe24.com/design/skin/admin/ko_KR/ico_product_recommended.gif"  class="icon_img" alt="추천" />   </div>
+				</div>
+				<p class="ProductName">
+					<a href="/product/detail.html?product_no=110&cate_no=24&display_group=2" class=""><span class="title displaynone"><span class="" style="font-size:12px;color:#555555;">상품명</span> :</span> <span class="" style="font-size:12px;color:#555555;">능성어 - [sea bass/ convict grouper/ sevenband grouper]</span></a>
+				</p>
+				<div class="xans-element- xans-product xans-product-listitem ProductItemBox"><p class=" xans-record-"><strong class="title "><span class="" style="font-size:12px;color:#555555;">배송방법</span> :</strong> <span class="" style="font-size:12px;color:#555555;">고객직접선택</span></p>
+<p class=" xans-record-"><strong class="title "><span class="" style="font-size:12px;color:#555555;">배송비</span> :</strong> <span class="" style="font-size:12px;color:#555555;">고객직접선택</span></p>
+<p class=" xans-record-"><strong class="title "><span class="" style="font-size:12px;color:#555555;">국내·해외배송</span> :</strong> <span class="" style="font-size:12px;color:#555555;">국내배송</span></p>
+<p class=" xans-record-"><strong class="title displaynone"><span class="" style="font-size:12px;color:#555555;">제조사</span> :</strong> <span class="" style="font-size:12px;color:#555555;">자체제작</span></p>
+<p class=" xans-record-"><strong class="title "><span class="" style="font-size:12px;color:#555555;">트렌드</span> :</strong> <span class="" style="font-size:12px;color:#555555;">기본트렌드</span></p>
+<p class=" xans-record-"><strong class="title displaynone"><span class="" style="font-size:12px;color:#008BCC;font-weight:bold;">판매가</span> :</strong> <span class="" style="font-size:12px;color:#008BCC;font-weight:bold;">18,000원</span><span id="span_product_tax_type_text" style=""> </span></p>
+</div>
+				<div class="OverBtn"> <img src="//img.echosting.cafe24.com/design/skin/admin/ko_KR/btn_prd_zoom.gif"  onClick="zoom('110', '24', '2','', '');" style="cursor:pointer" alt="상품 큰 이미지 보기" /> </div>
+			</div>
+        </li>
+<li id="anchorBoxId_77" class="Item xans-record-">
+			<a href="/product/detail.html?product_no=77&cate_no=24&display_group=2" name="anchorBoxName_77" class="ImgBox_Link">
+				<div class="ImgBox">
+					<img src="//parangbada.com/web/product/medium/202611/49cbaddf19061503470c3e77168bd4e2.jpeg" id="eListPrdImage77_2" alt="두줄베도라치 - Black-banded blenny" class="Thumb"/>
+					 <span class="data_price">/8000//</span>
+					<div class="SaleRate_Mark off"></div>
+				</div>
+			</a>
+			<div class="InfoBox">
+				<div class="ProductIcon">
+					<div class="icon">  <img src="//img.echosting.cafe24.com/design/skin/admin/ko_KR/ico_product_recommended.gif"  class="icon_img" alt="추천" />   </div>
+				</div>
+				<p class="ProductName">
+					<a href="/product/detail.html?product_no=77&cate_no=24&display_group=2" class=""><span class="title displaynone"><span class="" style="font-size:12px;color:#555555;">상품명</span> :</span> <span class="" style="font-size:12px;color:#555555;">두줄베도라치 - Black-banded blenny</span></a>
+				</p>
+				<div class="xans-element- xans-product xans-product-listitem ProductItemBox"><p class=" xans-record-"><strong class="title "><span class="" style="font-size:12px;color:#555555;">배송방법</span> :</strong> <span class="" style="font-size:12px;color:#555555;">고객직접선택</span></p>
+<p class=" xans-record-"><strong class="title "><span class="" style="font-size:12px;color:#555555;">배송비</span> :</strong> <span class="" style="font-size:12px;color:#555555;">고객직접선택</span></p>
+<p class=" xans-record-"><strong class="title "><span class="" style="font-size:12px;color:#555555;">국내·해외배송</span> :</strong> <span class="" style="font-size:12px;color:#555555;">국내배송</span></p>
+<p class=" xans-record-"><strong class="title displaynone"><span class="" style="font-size:12px;color:#555555;">제조사</span> :</strong> <span class="" style="font-size:12px;color:#555555;">자체제작</span></p>
+<p class=" xans-record-"><strong class="title "><span class="" style="font-size:12px;color:#555555;">트렌드</span> :</strong> <span class="" style="font-size:12px;color:#555555;">기본트렌드</span></p>
+<p class=" xans-record-"><strong class="title displaynone"><span class="" style="font-size:12px;color:#008BCC;font-weight:bold;">판매가</span> :</strong> <span class="" style="font-size:12px;color:#008BCC;font-weight:bold;">8,000원</span><span id="span_product_tax_type_text" style=""> </span></p>
+</div>
+				<div class="OverBtn"> <img src="//img.echosting.cafe24.com/design/skin/admin/ko_KR/btn_prd_zoom.gif"  onClick="zoom('77', '24', '2','', '');" style="cursor:pointer" alt="상품 큰 이미지 보기" /> </div>
+			</div>
+        </li>
+<li id="anchorBoxId_249" class="Item xans-record-">
+			<a href="/product/detail.html?product_no=249&cate_no=24&display_group=2" name="anchorBoxName_249" class="ImgBox_Link">
+				<div class="ImgBox">
+					<img src="//parangbada.com/web/product/medium/202610/f4e11e26210e9ca33d684fc9e0184bf9.jpeg" id="eListPrdImage249_2" alt="쏠종개" class="Thumb"/>
+					 <span class="data_price">/6000//</span>
+					<div class="SaleRate_Mark off"></div>
+				</div>
+			</a>
+			<div class="InfoBox">
+				<div class="ProductIcon">
+					<div class="icon">  <img src="//img.echosting.cafe24.com/design/skin/admin/ko_KR/ico_product_recommended.gif"  class="icon_img" alt="추천" />   </div>
+				</div>
+				<p class="ProductName">
+					<a href="/product/detail.html?product_no=249&cate_no=24&display_group=2" class=""><span class="title displaynone"><span class="" style="font-size:12px;color:#555555;">상품명</span> :</span> <span class="" style="font-size:12px;color:#555555;">쏠종개</span></a>
+				</p>
+				<div class="xans-element- xans-product xans-product-listitem ProductItemBox"><p class=" xans-record-"><strong class="title "><span class="" style="font-size:12px;color:#555555;">배송방법</span> :</strong> <span class="" style="font-size:12px;color:#555555;">고객직접선택</span></p>
+<p class=" xans-record-"><strong class="title "><span class="" style="font-size:12px;color:#555555;">배송비</span> :</strong> <span class="" style="font-size:12px;color:#555555;">고객직접선택</span></p>
+<p class=" xans-record-"><strong class="title "><span class="" style="font-size:12px;color:#555555;">국내·해외배송</span> :</strong> <span class="" style="font-size:12px;color:#555555;">국내배송</span></p>
+<p class=" xans-record-"><strong class="title displaynone"><span class="" style="font-size:12px;color:#555555;">제조사</span> :</strong> <span class="" style="font-size:12px;color:#555555;">자체제작</span></p>
+<p class=" xans-record-"><strong class="title "><span class="" style="font-size:12px;color:#555555;">트렌드</span> :</strong> <span class="" style="font-size:12px;color:#555555;">기본트렌드</span></p>
+<p class=" xans-record-"><strong class="title displaynone"><span class="" style="font-size:12px;color:#008BCC;font-weight:bold;">판매가</span> :</strong> <span class="" style="font-size:12px;color:#008BCC;font-weight:bold;">6,000원</span><span id="span_product_tax_type_text" style=""> </span></p>
+</div>
+				<div class="OverBtn"> <img src="//img.echosting.cafe24.com/design/skin/admin/ko_KR/btn_prd_zoom.gif"  onClick="zoom('249', '24', '2','', '');" style="cursor:pointer" alt="상품 큰 이미지 보기" /> </div>
+			</div>
+        </li>
+<li id="anchorBoxId_236" class="Item xans-record-">
+			<a href="/product/detail.html?product_no=236&cate_no=24&display_group=2" name="anchorBoxName_236" class="ImgBox_Link">
+				<div class="ImgBox">
+					<img src="//parangbada.com/web/product/medium/202611/1df97361bf403d39fae70b21db609f6f.jpeg" id="eListPrdImage236_2" alt="뿔베도라치" class="Thumb"/>
+					 <span class="data_price">/20000//</span>
+					<div class="SaleRate_Mark off"></div>
+				</div>
+			</a>
+			<div class="InfoBox">
+				<div class="ProductIcon">
+					<div class="icon">  <img src="//img.echosting.cafe24.com/design/skin/admin/ko_KR/ico_product_recommended.gif"  class="icon_img" alt="추천" />   </div>
+				</div>
+				<p class="ProductName">
+					<a href="/product/detail.html?product_no=236&cate_no=24&display_group=2" class=""><span class="title displaynone"><span class="" style="font-size:12px;color:#555555;">상품명</span> :</span> <span class="" style="font-size:12px;color:#555555;">뿔베도라치</span></a>
+				</p>
+				<div class="xans-element- xans-product xans-product-listitem ProductItemBox"><p class=" xans-record-"><strong class="title "><span class="" style="font-size:12px;color:#555555;">배송방법</span> :</strong> <span class="" style="font-size:12px;color:#555555;">고객직접선택</span></p>
+<p class=" xans-record-"><strong class="title "><span class="" style="font-size:12px;color:#555555;">배송비</span> :</strong> <span class="" style="font-size:12px;color:#555555;">고객직접선택</span></p>
+<p class=" xans-record-"><strong class="title "><span class="" style="font-size:12px;color:#555555;">국내·해외배송</span> :</strong> <span class="" style="font-size:12px;color:#555555;">국내배송</span></p>
+<p class=" xans-record-"><strong class="title displaynone"><span class="" style="font-size:12px;color:#555555;">제조사</span> :</strong> <span class="" style="font-size:12px;color:#555555;">자체제작</span></p>
+<p class=" xans-record-"><strong class="title "><span class="" style="font-size:12px;color:#555555;">트렌드</span> :</strong> <span class="" style="font-size:12px;color:#555555;">기본트렌드</span></p>
+<p class=" xans-record-"><strong class="title displaynone"><span class="" style="font-size:12px;color:#008BCC;font-weight:bold;">판매가</span> :</strong> <span class="" style="font-size:12px;color:#008BCC;font-weight:bold;">20,000원</span><span id="span_product_tax_type_text" style=""> </span></p>
+</div>
+				<div class="OverBtn"> <img src="//img.echosting.cafe24.com/design/skin/admin/ko_KR/btn_prd_zoom.gif"  onClick="zoom('236', '24', '2','', '');" style="cursor:pointer" alt="상품 큰 이미지 보기" /> </div>
+			</div>
+        </li>
+<li id="anchorBoxId_169" class="Item xans-record-">
+			<a href="/product/detail.html?product_no=169&cate_no=24&display_group=2" name="anchorBoxName_169" class="ImgBox_Link">
+				<div class="ImgBox">
+					<img src="//parangbada.com/web/product/medium/202611/fc6945c6d5ff1771a3a06c2a6527e7be.jpeg" id="eListPrdImage169_2" alt="어렝놀래기" class="Thumb"/>
+					 <span class="data_price">/12000//</span>
+					<div class="SaleRate_Mark off"></div>
+				</div>
+			</a>
+			<div class="InfoBox">
+				<div class="ProductIcon">
+					<div class="icon">  <img src="//img.echosting.cafe24.com/design/skin/admin/ko_KR/ico_product_recommended.gif"  class="icon_img" alt="추천" />   </div>
+				</div>
+				<p class="ProductName">
+					<a href="/product/detail.html?product_no=169&cate_no=24&display_group=2" class=""><span class="title displaynone"><span class="" style="font-size:12px;color:#555555;">상품명</span> :</span> <span class="" style="font-size:12px;color:#555555;">어렝놀래기</span></a>
+				</p>
+				<div class="xans-element- xans-product xans-product-listitem ProductItemBox"><p class=" xans-record-"><strong class="title "><span class="" style="font-size:12px;color:#555555;">배송방법</span> :</strong> <span class="" style="font-size:12px;color:#555555;">고객직접선택</span></p>
+<p class=" xans-record-"><strong class="title "><span class="" style="font-size:12px;color:#555555;">배송비</span> :</strong> <span class="" style="font-size:12px;color:#555555;">고객직접선택</span></p>
+<p class=" xans-record-"><strong class="title "><span class="" style="font-size:12px;color:#555555;">국내·해외배송</span> :</strong> <span class="" style="font-size:12px;color:#555555;">국내배송</span></p>
+<p class=" xans-record-"><strong class="title displaynone"><span class="" style="font-size:12px;color:#555555;">제조사</span> :</strong> <span class="" style="font-size:12px;color:#555555;">자체제작</span></p>
+<p class=" xans-record-"><strong class="title "><span class="" style="font-size:12px;color:#555555;">트렌드</span> :</strong> <span class="" style="font-size:12px;color:#555555;">기본트렌드</span></p>
+<p class=" xans-record-"><strong class="title displaynone"><span class="" style="font-size:12px;color:#008BCC;font-weight:bold;">판매가</span> :</strong> <span class="" style="font-size:12px;color:#008BCC;font-weight:bold;">12,000원</span><span id="span_product_tax_type_text" style=""> </span></p>
+</div>
+				<div class="OverBtn"> <img src="//img.echosting.cafe24.com/design/skin/admin/ko_KR/btn_prd_zoom.gif"  onClick="zoom('169', '24', '2','', '');" style="cursor:pointer" alt="상품 큰 이미지 보기" /> </div>
+			</div>
+        </li>
+    </ul>
+</div>
+<!-- //추천상품 -->
+
+<!-- 신상품 -->
+<!-- //신상품 -->
+
+<!-- 일반상품 -->
+<div id="Product_ListMenu" class="xans-element- xans-product xans-product-normalpackage clearboth "><div class="xans-element- xans-product xans-product-normalmenu UIF_ProductTopWrap "><!--
+            $compare_page = /product/compare.html
+        -->
+<div class="function">
+            <p class="prdCount">Items : <strong>19</strong>개</p>
+            <ul id="type" class="xans-element- xans-product xans-product-orderby"><li class="xans-record-"><a href="?cate_no=24&sort_method=5#Product_ListMenu" >신상품</a></li>
+<li class="xans-record-"><a href="?cate_no=24&sort_method=1#Product_ListMenu" >상품명</a></li>
+<li class="xans-record-"><a href="?cate_no=24&sort_method=3#Product_ListMenu" >낮은가격</a></li>
+<li class="xans-record-"><a href="?cate_no=24&sort_method=4#Product_ListMenu" >높은가격</a></li>
+<li class="xans-record-"><a href="?cate_no=24&sort_method=2#Product_ListMenu" >제조사</a></li>
+<li class="xans-record-"><a href="?cate_no=24&sort_method=7#Product_ListMenu" >사용후기</a></li>
+</ul>
+            <span class="compare displaynone"><a href="#none" onclick="EC_ListAction.setProductCompare();"><img src="http://img.echosting.cafe24.com/skin/base_ko_KR/product/btn_compare.gif" alt="상품비교"/></a></span>
+        </div>
+<fieldset class="condition displaynone">
+            <legend>조건별 검색</legend>
+            <p>
+                
+                <select class="xans-element- xans-product xans-product-firstselect FirstSelect"><option value="">-조건선택-</option>
+<option value=""  class=""></option>
+</select>
+                <select class="xans-element- xans-product xans-product-secondselect SecondSelect"><option value="">-조건선택-</option>
+<option value=""  class=""></option>
+</select>
+                <a href="#SelectSearch" class="SelectSearch"><img src="http://img.echosting.cafe24.com/skin/base_ko_KR/common/btn_list_search.gif" alt="검색"/></a>
+            </p>
+        </fieldset>
+</div>
+<div class="xans-element- xans-product xans-product-listnormal UIF_ProductWrap"><!--
+			$count = 16
+			$basket_result = /product/add_basket.html
+			$basket_option = /product/basket_option.html
+		-->
+<ul class="ProductList Column4">
+			<li id="anchorBoxId_65" class="Item xans-record-">
+				<a href="/product/detail.html?product_no=65&cate_no=24&display_group=1" name="anchorBoxName_65" class="ImgBox_Link">
+					<div class="ImgBox">
+						<img src="//parangbada.com/web/product/medium/202611/df15968b4a9f9aff7d3e82329aab2530.jpg" id="eListPrdImage65_1" alt="그물코쥐치 - white-spotted pigmy filefish" class="Thumb"/>
+						 <span class="data_price">/5000//</span>
+						<div class="SaleRate_Mark off"></div>
+					</div>
+				</a>
+				<div class="InfoBox">
+					<div class="ProductIcon">
+						<div class="icon">  <img src="//img.echosting.cafe24.com/design/skin/admin/ko_KR/ico_product_recommended.gif"  class="icon_img" alt="추천" /> <img src="//img.echosting.cafe24.com/design/skin/admin/ko_KR/ico_product_new.gif"  class="icon_img" alt="New" />  </div>
+					</div>
+					<p class="ProductName">
+						<a href="/product/detail.html?product_no=65&cate_no=24&display_group=1" class=""><span class="title displaynone"><span class="" style="font-size:12px;color:#555555;">상품명</span> :</span> <span class="" style="font-size:12px;color:#555555;">그물코쥐치 - white-spotted pigmy filefish</span></a>
+					</p>
+					<div class="xans-element- xans-product xans-product-listitem ProductItemBox"><p class=" xans-record-"><strong class="title displaynone"><span class="" style="font-size:12px;color:#008BCC;font-weight:bold;">판매가</span> :</strong> <span class="" style="font-size:12px;color:#008BCC;font-weight:bold;">5,000원</span><span id="span_product_tax_type_text" style=""> </span></p>
+</div>
+					<div class="OverBtn"> <img src="//img.echosting.cafe24.com/design/skin/admin/ko_KR/btn_prd_zoom.gif"  onClick="zoom('65', '24', '1','', '');" style="cursor:pointer" alt="상품 큰 이미지 보기" /> </div>
+				</div>
+			</li>
+			<li id="anchorBoxId_68" class="Item xans-record-">
+				<a href="/product/detail.html?product_no=68&cate_no=24&display_group=1" name="anchorBoxName_68" class="ImgBox_Link">
+					<div class="ImgBox">
+						<img src="//parangbada.com/web/product/medium/202611/59eb4c8c53009cf976411f945dd689a6.jpeg" id="eListPrdImage68_1" alt="벵에돔 -  Girella punctata" class="Thumb"/>
+						 <span class="data_price">/8000//</span>
+						<div class="SaleRate_Mark off"></div>
+					</div>
+				</a>
+				<div class="InfoBox">
+					<div class="ProductIcon">
+						<div class="icon">     </div>
+					</div>
+					<p class="ProductName">
+						<a href="/product/detail.html?product_no=68&cate_no=24&display_group=1" class=""><span class="title displaynone"><span class="" style="font-size:12px;color:#555555;">상품명</span> :</span> <span class="" style="font-size:12px;color:#555555;">벵에돔 -  Girella punctata</span></a>
+					</p>
+					<div class="xans-element- xans-product xans-product-listitem ProductItemBox"><p class=" xans-record-"><strong class="title displaynone"><span class="" style="font-size:12px;color:#008BCC;font-weight:bold;">판매가</span> :</strong> <span class="" style="font-size:12px;color:#008BCC;font-weight:bold;">8,000원</span><span id="span_product_tax_type_text" style=""> </span></p>
+</div>
+					<div class="OverBtn"> <img src="//img.echosting.cafe24.com/design/skin/admin/ko_KR/btn_prd_zoom.gif"  onClick="zoom('68', '24', '1','', '');" style="cursor:pointer" alt="상품 큰 이미지 보기" /> </div>
+				</div>
+			</li>
+<li id="anchorBoxId_119" class="Item xans-record-">
+				<a href="/product/detail.html?product_no=119&cate_no=24&display_group=1" name="anchorBoxName_119" class="ImgBox_Link">
+					<div class="ImgBox">
+						<img src="//parangbada.com/web/product/medium/202610/85d49f5f0411f35ac3a3cc362593a9c1.jpg" id="eListPrdImage119_1" alt="주둥치 - Leiognathus nuchalis" class="Thumb"/>
+						 <span class="data_price">/20000//</span>
+						<div class="SaleRate_Mark off"></div>
+					</div>
+				</a>
+				<div class="InfoBox">
+					<div class="ProductIcon">
+						<div class="icon">     </div>
+					</div>
+					<p class="ProductName">
+						<a href="/product/detail.html?product_no=119&cate_no=24&display_group=1" class=""><span class="title displaynone"><span class="" style="font-size:12px;color:#555555;">상품명</span> :</span> <span class="" style="font-size:12px;color:#555555;">주둥치 - Leiognathus nuchalis</span></a>
+					</p>
+					<div class="xans-element- xans-product xans-product-listitem ProductItemBox"><p class=" xans-record-"><strong class="title displaynone"><span class="" style="font-size:12px;color:#008BCC;font-weight:bold;">판매가</span> :</strong> <span class="" style="font-size:12px;color:#008BCC;font-weight:bold;">20,000원</span><span id="span_product_tax_type_text" style=""> </span></p>
+</div>
+					<div class="OverBtn"> <img src="//img.echosting.cafe24.com/design/skin/admin/ko_KR/btn_prd_zoom.gif"  onClick="zoom('119', '24', '1','', '');" style="cursor:pointer" alt="상품 큰 이미지 보기" /> </div>
+				</div>
+			</li>
+<li id="anchorBoxId_243" class="Item xans-record-">
+				<a href="/product/detail.html?product_no=243&cate_no=24&display_group=1" name="anchorBoxName_243" class="ImgBox_Link">
+					<div class="ImgBox">
+						<img src="//parangbada.com/web/product/medium/202611/e7951e36c7772c26e23b079d11f02062.jpeg" id="eListPrdImage243_1" alt="강도다리" class="Thumb"/>
+						 <span class="data_price">/8000//</span>
+						<div class="SaleRate_Mark off"></div>
+					</div>
+				</a>
+				<div class="InfoBox">
+					<div class="ProductIcon">
+						<div class="icon">  <img src="//img.echosting.cafe24.com/design/skin/admin/ko_KR/ico_product_recommended.gif"  class="icon_img" alt="추천" /> <img src="//img.echosting.cafe24.com/design/skin/admin/ko_KR/ico_product_new.gif"  class="icon_img" alt="New" />  </div>
+					</div>
+					<p class="ProductName">
+						<a href="/product/detail.html?product_no=243&cate_no=24&display_group=1" class=""><span class="title displaynone"><span class="" style="font-size:12px;color:#555555;">상품명</span> :</span> <span class="" style="font-size:12px;color:#555555;">강도다리</span></a>
+					</p>
+					<div class="xans-element- xans-product xans-product-listitem ProductItemBox"><p class=" xans-record-"><strong class="title displaynone"><span class="" style="font-size:12px;color:#008BCC;font-weight:bold;">판매가</span> :</strong> <span class="" style="font-size:12px;color:#008BCC;font-weight:bold;">8,000원</span><span id="span_product_tax_type_text" style=""> </span></p>
+</div>
+					<div class="OverBtn"> <img src="//img.echosting.cafe24.com/design/skin/admin/ko_KR/btn_prd_zoom.gif"  onClick="zoom('243', '24', '1','', '');" style="cursor:pointer" alt="상품 큰 이미지 보기" /> </div>
+				</div>
+			</li>
+<li id="anchorBoxId_54" class="Item xans-record-">
+				<a href="/product/detail.html?product_no=54&cate_no=24&display_group=1" name="anchorBoxName_54" class="ImgBox_Link">
+					<div class="ImgBox">
+						<img src="//parangbada.com/web/product/medium/202611/5bc0dde130bccee32c147aabb2501ad6.jpg" id="eListPrdImage54_1" alt="미역치 - redfin velvetfish" class="Thumb"/>
+						 <span class="data_price">/9000//</span>
+						<div class="SaleRate_Mark off"></div>
+					</div>
+				</a>
+				<div class="InfoBox">
+					<div class="ProductIcon">
+						<div class="icon">  <img src="//img.echosting.cafe24.com/design/skin/admin/ko_KR/ico_product_recommended.gif"  class="icon_img" alt="추천" />   </div>
+					</div>
+					<p class="ProductName">
+						<a href="/product/detail.html?product_no=54&cate_no=24&display_group=1" class=""><span class="title displaynone"><span class="" style="font-size:12px;color:#555555;">상품명</span> :</span> <span class="" style="font-size:12px;color:#555555;">미역치 - redfin velvetfish</span></a>
+					</p>
+					<div class="xans-element- xans-product xans-product-listitem ProductItemBox"><p class=" xans-record-"><strong class="title displaynone"><span class="" style="font-size:12px;color:#008BCC;font-weight:bold;">판매가</span> :</strong> <span class="" style="font-size:12px;color:#008BCC;font-weight:bold;">9,000원</span><span id="span_product_tax_type_text" style=""> </span></p>
+</div>
+					<div class="OverBtn"> <img src="//img.echosting.cafe24.com/design/skin/admin/ko_KR/btn_prd_zoom.gif"  onClick="zoom('54', '24', '1','', '');" style="cursor:pointer" alt="상품 큰 이미지 보기" /> </div>
+				</div>
+			</li>
+<li id="anchorBoxId_18" class="Item xans-record-">
+				<a href="/product/detail.html?product_no=18&cate_no=24&display_group=1" name="anchorBoxName_18" class="ImgBox_Link">
+					<div class="ImgBox">
+						<img src="//parangbada.com/web/product/medium/202611/d0083aafcd37cacc1d3fa2b31be458f4.jpg" id="eListPrdImage18_1" alt="앞동갈베도라치 - elegant blenny" class="Thumb"/>
+						 <span class="data_price">/15000//</span>
+						<div class="SaleRate_Mark off"></div>
+					</div>
+				</a>
+				<div class="InfoBox">
+					<div class="ProductIcon">
+						<div class="icon">  <img src="//img.echosting.cafe24.com/design/skin/admin/ko_KR/ico_product_recommended.gif"  class="icon_img" alt="추천" />   </div>
+					</div>
+					<p class="ProductName">
+						<a href="/product/detail.html?product_no=18&cate_no=24&display_group=1" class=""><span class="title displaynone"><span class="" style="font-size:12px;color:#555555;">상품명</span> :</span> <span class="" style="font-size:12px;color:#555555;">앞동갈베도라치 - elegant blenny</span></a>
+					</p>
+					<div class="xans-element- xans-product xans-product-listitem ProductItemBox"><p class=" xans-record-"><strong class="title displaynone"><span class="" style="font-size:12px;color:#008BCC;font-weight:bold;">판매가</span> :</strong> <span class="" style="font-size:12px;color:#008BCC;font-weight:bold;">15,000원</span><span id="span_product_tax_type_text" style=""> </span></p>
+</div>
+					<div class="OverBtn"> <img src="//img.echosting.cafe24.com/design/skin/admin/ko_KR/btn_prd_zoom.gif"  onClick="zoom('18', '24', '1','', '');" style="cursor:pointer" alt="상품 큰 이미지 보기" /> </div>
+				</div>
+			</li>
+<li id="anchorBoxId_60" class="Item xans-record-">
+				<a href="/product/detail.html?product_no=60&cate_no=24&display_group=1" name="anchorBoxName_60" class="ImgBox_Link">
+					<div class="ImgBox">
+						<img src="//parangbada.com/web/product/medium/202611/d717a2c481d228e1ae128511d3b8c236.jpeg" id="eListPrdImage60_1" alt="거북복 - box fish" class="Thumb"/>
+						 <span class="data_price">/18000//</span>
+						<div class="SaleRate_Mark off"></div>
+					</div>
+				</a>
+				<div class="InfoBox">
+					<div class="ProductIcon">
+						<div class="icon">  <img src="//img.echosting.cafe24.com/design/skin/admin/ko_KR/ico_product_recommended.gif"  class="icon_img" alt="추천" /> <img src="//img.echosting.cafe24.com/design/skin/admin/ko_KR/ico_product_new.gif"  class="icon_img" alt="New" />  </div>
+					</div>
+					<p class="ProductName">
+						<a href="/product/detail.html?product_no=60&cate_no=24&display_group=1" class=""><span class="title displaynone"><span class="" style="font-size:12px;color:#555555;">상품명</span> :</span> <span class="" style="font-size:12px;color:#555555;">거북복 - box fish</span></a>
+					</p>
+					<div class="xans-element- xans-product xans-product-listitem ProductItemBox"><p class=" xans-record-"><strong class="title displaynone"><span class="" style="font-size:12px;color:#008BCC;font-weight:bold;">판매가</span> :</strong> <span class="" style="font-size:12px;color:#008BCC;font-weight:bold;">18,000원</span><span id="span_product_tax_type_text" style=""> </span></p>
+</div>
+					<div class="OverBtn"> <img src="//img.echosting.cafe24.com/design/skin/admin/ko_KR/btn_prd_zoom.gif"  onClick="zoom('60', '24', '1','', '');" style="cursor:pointer" alt="상품 큰 이미지 보기" /> </div>
+				</div>
+			</li>
+<li id="anchorBoxId_59" class="Item xans-record-">
+				<a href="/product/detail.html?product_no=59&cate_no=24&display_group=1" name="anchorBoxName_59" class="ImgBox_Link">
+					<div class="ImgBox">
+						<img src="//parangbada.com/web/product/medium/202610/ee5a5475f72ae1ef2bf4c1a46fa79d7f.jpg" id="eListPrdImage59_1" alt="철갑둥어 - pinecone fish" class="Thumb"/>
+						 <span class="data_price">/60000//</span>
+						<div class="SaleRate_Mark off"></div>
+					</div>
+				</a>
+				<div class="InfoBox">
+					<div class="ProductIcon">
+						<div class="icon">   <img src="//img.echosting.cafe24.com/design/skin/admin/ko_KR/ico_product_new.gif"  class="icon_img" alt="New" />  </div>
+					</div>
+					<p class="ProductName">
+						<a href="/product/detail.html?product_no=59&cate_no=24&display_group=1" class=""><span class="title displaynone"><span class="" style="font-size:12px;color:#555555;">상품명</span> :</span> <span class="" style="font-size:12px;color:#555555;">철갑둥어 - pinecone fish</span></a>
+					</p>
+					<div class="xans-element- xans-product xans-product-listitem ProductItemBox"><p class=" xans-record-"><strong class="title displaynone"><span class="" style="font-size:12px;color:#008BCC;font-weight:bold;">판매가</span> :</strong> <span class="" style="font-size:12px;color:#008BCC;font-weight:bold;">60,000원</span><span id="span_product_tax_type_text" style=""> </span></p>
+</div>
+					<div class="OverBtn"> <img src="//img.echosting.cafe24.com/design/skin/admin/ko_KR/btn_prd_zoom.gif"  onClick="zoom('59', '24', '1','', '');" style="cursor:pointer" alt="상품 큰 이미지 보기" /> </div>
+				</div>
+			</li>
+<li id="anchorBoxId_110" class="Item xans-record-">
+				<a href="/product/detail.html?product_no=110&cate_no=24&display_group=1" name="anchorBoxName_110" class="ImgBox_Link">
+					<div class="ImgBox">
+						<img src="//parangbada.com/web/product/medium/202611/108facea4fe6d026243a06fbf5f7d615.jpg" id="eListPrdImage110_1" alt="능성어 - [sea bass/ convict grouper/ sevenband grouper]" class="Thumb"/>
+						 <span class="data_price">/18000//</span>
+						<div class="SaleRate_Mark off"></div>
+					</div>
+				</a>
+				<div class="InfoBox">
+					<div class="ProductIcon">
+						<div class="icon">  <img src="//img.echosting.cafe24.com/design/skin/admin/ko_KR/ico_product_recommended.gif"  class="icon_img" alt="추천" />   </div>
+					</div>
+					<p class="ProductName">
+						<a href="/product/detail.html?product_no=110&cate_no=24&display_group=1" class=""><span class="title displaynone"><span class="" style="font-size:12px;color:#555555;">상품명</span> :</span> <span class="" style="font-size:12px;color:#555555;">능성어 - [sea bass/ convict grouper/ sevenband grouper]</span></a>
+					</p>
+					<div class="xans-element- xans-product xans-product-listitem ProductItemBox"><p class=" xans-record-"><strong class="title displaynone"><span class="" style="font-size:12px;color:#008BCC;font-weight:bold;">판매가</span> :</strong> <span class="" style="font-size:12px;color:#008BCC;font-weight:bold;">18,000원</span><span id="span_product_tax_type_text" style=""> </span></p>
+</div>
+					<div class="OverBtn"> <img src="//img.echosting.cafe24.com/design/skin/admin/ko_KR/btn_prd_zoom.gif"  onClick="zoom('110', '24', '1','', '');" style="cursor:pointer" alt="상품 큰 이미지 보기" /> </div>
+				</div>
+			</li>
+<li id="anchorBoxId_155" class="Item xans-record-">
+				<a href="/product/detail.html?product_no=155&cate_no=24&display_group=1" name="anchorBoxName_155" class="ImgBox_Link">
+					<div class="ImgBox">
+						<img src="//parangbada.com/web/product/medium/202610/f953c3ee0b0b180f5a810c08afb5781f.jpeg" id="eListPrdImage155_1" alt="대강베도리치" class="Thumb"/>
+						 <span class="data_price">/15000//</span>
+						<div class="SaleRate_Mark off"></div>
+					</div>
+				</a>
+				<div class="InfoBox">
+					<div class="ProductIcon">
+						<div class="icon">  <img src="//img.echosting.cafe24.com/design/skin/admin/ko_KR/ico_product_recommended.gif"  class="icon_img" alt="추천" />   </div>
+					</div>
+					<p class="ProductName">
+						<a href="/product/detail.html?product_no=155&cate_no=24&display_group=1" class=""><span class="title displaynone"><span class="" style="font-size:12px;color:#555555;">상품명</span> :</span> <span class="" style="font-size:12px;color:#555555;">대강베도리치</span></a>
+					</p>
+					<div class="xans-element- xans-product xans-product-listitem ProductItemBox"><p class=" xans-record-"><strong class="title displaynone"><span class="" style="font-size:12px;color:#008BCC;font-weight:bold;">판매가</span> :</strong> <span class="" style="font-size:12px;color:#008BCC;font-weight:bold;">15,000원</span><span id="span_product_tax_type_text" style=""> </span></p>
+</div>
+					<div class="OverBtn"> <img src="//img.echosting.cafe24.com/design/skin/admin/ko_KR/btn_prd_zoom.gif"  onClick="zoom('155', '24', '1','', '');" style="cursor:pointer" alt="상품 큰 이미지 보기" /> </div>
+				</div>
+			</li>
+<li id="anchorBoxId_249" class="Item xans-record-">
+				<a href="/product/detail.html?product_no=249&cate_no=24&display_group=1" name="anchorBoxName_249" class="ImgBox_Link">
+					<div class="ImgBox">
+						<img src="//parangbada.com/web/product/medium/202610/f4e11e26210e9ca33d684fc9e0184bf9.jpeg" id="eListPrdImage249_1" alt="쏠종개" class="Thumb"/>
+						 <span class="data_price">/6000//</span>
+						<div class="SaleRate_Mark off"></div>
+					</div>
+				</a>
+				<div class="InfoBox">
+					<div class="ProductIcon">
+						<div class="icon">  <img src="//img.echosting.cafe24.com/design/skin/admin/ko_KR/ico_product_recommended.gif"  class="icon_img" alt="추천" />   </div>
+					</div>
+					<p class="ProductName">
+						<a href="/product/detail.html?product_no=249&cate_no=24&display_group=1" class=""><span class="title displaynone"><span class="" style="font-size:12px;color:#555555;">상품명</span> :</span> <span class="" style="font-size:12px;color:#555555;">쏠종개</span></a>
+					</p>
+					<div class="xans-element- xans-product xans-product-listitem ProductItemBox"><p class=" xans-record-"><strong class="title displaynone"><span class="" style="font-size:12px;color:#008BCC;font-weight:bold;">판매가</span> :</strong> <span class="" style="font-size:12px;color:#008BCC;font-weight:bold;">6,000원</span><span id="span_product_tax_type_text" style=""> </span></p>
+</div>
+					<div class="OverBtn"> <img src="//img.echosting.cafe24.com/design/skin/admin/ko_KR/btn_prd_zoom.gif"  onClick="zoom('249', '24', '1','', '');" style="cursor:pointer" alt="상품 큰 이미지 보기" /> </div>
+				</div>
+			</li>
+<li id="anchorBoxId_70" class="Item xans-record-">
+				<a href="/product/detail.html?product_no=70&cate_no=24&display_group=1" name="anchorBoxName_70" class="ImgBox_Link">
+					<div class="ImgBox">
+						<img src="//parangbada.com/web/product/medium/202611/914dcc53272dd898544b4fe924d7644d.jpeg" id="eListPrdImage70_1" alt="독가시치 - mottled spinefoot" class="Thumb"/>
+						 <span class="data_price">/12000//</span>
+						<div class="SaleRate_Mark off"></div>
+					</div>
+				</a>
+				<div class="InfoBox">
+					<div class="ProductIcon">
+						<div class="icon">   <img src="//img.echosting.cafe24.com/design/skin/admin/ko_KR/ico_product_new.gif"  class="icon_img" alt="New" />  </div>
+					</div>
+					<p class="ProductName">
+						<a href="/product/detail.html?product_no=70&cate_no=24&display_group=1" class=""><span class="title displaynone"><span class="" style="font-size:12px;color:#555555;">상품명</span> :</span> <span class="" style="font-size:12px;color:#555555;">독가시치 - mottled spinefoot</span></a>
+					</p>
+					<div class="xans-element- xans-product xans-product-listitem ProductItemBox"><p class=" xans-record-"><strong class="title displaynone"><span class="" style="font-size:12px;color:#008BCC;font-weight:bold;">판매가</span> :</strong> <span class="" style="font-size:12px;color:#008BCC;font-weight:bold;">12,000원</span><span id="span_product_tax_type_text" style=""> </span></p>
+</div>
+					<div class="OverBtn"> <img src="//img.echosting.cafe24.com/design/skin/admin/ko_KR/btn_prd_zoom.gif"  onClick="zoom('70', '24', '1','', '');" style="cursor:pointer" alt="상품 큰 이미지 보기" /> </div>
+				</div>
+			</li>
+<li id="anchorBoxId_125" class="Item xans-record-">
+				<a href="/product/detail.html?product_no=125&cate_no=24&display_group=1" name="anchorBoxName_125" class="ImgBox_Link">
+					<div class="ImgBox">
+						<img src="//parangbada.com/web/product/medium/202610/be0c47fe84082c92ef64c87d18efefa7.jpeg" id="eListPrdImage125_1" alt="세줄얼게비늘" class="Thumb"/>
+						 <span class="data_price">/12000//</span>
+						<div class="SaleRate_Mark off"></div>
+					</div>
+				</a>
+				<div class="InfoBox">
+					<div class="ProductIcon">
+						<div class="icon">  <img src="//img.echosting.cafe24.com/design/skin/admin/ko_KR/ico_product_recommended.gif"  class="icon_img" alt="추천" />   </div>
+					</div>
+					<p class="ProductName">
+						<a href="/product/detail.html?product_no=125&cate_no=24&display_group=1" class=""><span class="title displaynone"><span class="" style="font-size:12px;color:#555555;">상품명</span> :</span> <span class="" style="font-size:12px;color:#555555;">세줄얼게비늘</span></a>
+					</p>
+					<div class="xans-element- xans-product xans-product-listitem ProductItemBox"><p class=" xans-record-"><strong class="title displaynone"><span class="" style="font-size:12px;color:#008BCC;font-weight:bold;">판매가</span> :</strong> <span class="" style="font-size:12px;color:#008BCC;font-weight:bold;">12,000원</span><span id="span_product_tax_type_text" style=""> </span></p>
+</div>
+					<div class="OverBtn"> <img src="//img.echosting.cafe24.com/design/skin/admin/ko_KR/btn_prd_zoom.gif"  onClick="zoom('125', '24', '1','', '');" style="cursor:pointer" alt="상품 큰 이미지 보기" /> </div>
+				</div>
+			</li>
+<li id="anchorBoxId_169" class="Item xans-record-">
+				<a href="/product/detail.html?product_no=169&cate_no=24&display_group=1" name="anchorBoxName_169" class="ImgBox_Link">
+					<div class="ImgBox">
+						<img src="//parangbada.com/web/product/medium/202611/fc6945c6d5ff1771a3a06c2a6527e7be.jpeg" id="eListPrdImage169_1" alt="어렝놀래기" class="Thumb"/>
+						 <span class="data_price">/12000//</span>
+						<div class="SaleRate_Mark off"></div>
+					</div>
+				</a>
+				<div class="InfoBox">
+					<div class="ProductIcon">
+						<div class="icon">  <img src="//img.echosting.cafe24.com/design/skin/admin/ko_KR/ico_product_recommended.gif"  class="icon_img" alt="추천" />   </div>
+					</div>
+					<p class="ProductName">
+						<a href="/product/detail.html?product_no=169&cate_no=24&display_group=1" class=""><span class="title displaynone"><span class="" style="font-size:12px;color:#555555;">상품명</span> :</span> <span class="" style="font-size:12px;color:#555555;">어렝놀래기</span></a>
+					</p>
+					<div class="xans-element- xans-product xans-product-listitem ProductItemBox"><p class=" xans-record-"><strong class="title displaynone"><span class="" style="font-size:12px;color:#008BCC;font-weight:bold;">판매가</span> :</strong> <span class="" style="font-size:12px;color:#008BCC;font-weight:bold;">12,000원</span><span id="span_product_tax_type_text" style=""> </span></p>
+</div>
+					<div class="OverBtn"> <img src="//img.echosting.cafe24.com/design/skin/admin/ko_KR/btn_prd_zoom.gif"  onClick="zoom('169', '24', '1','', '');" style="cursor:pointer" alt="상품 큰 이미지 보기" /> </div>
+				</div>
+			</li>
+<li id="anchorBoxId_236" class="Item xans-record-">
+				<a href="/product/detail.html?product_no=236&cate_no=24&display_group=1" name="anchorBoxName_236" class="ImgBox_Link">
+					<div class="ImgBox">
+						<img src="//parangbada.com/web/product/medium/202611/1df97361bf403d39fae70b21db609f6f.jpeg" id="eListPrdImage236_1" alt="뿔베도라치" class="Thumb"/>
+						 <span class="data_price">/20000//</span>
+						<div class="SaleRate_Mark off"></div>
+					</div>
+				</a>
+				<div class="InfoBox">
+					<div class="ProductIcon">
+						<div class="icon">  <img src="//img.echosting.cafe24.com/design/skin/admin/ko_KR/ico_product_recommended.gif"  class="icon_img" alt="추천" />   </div>
+					</div>
+					<p class="ProductName">
+						<a href="/product/detail.html?product_no=236&cate_no=24&display_group=1" class=""><span class="title displaynone"><span class="" style="font-size:12px;color:#555555;">상품명</span> :</span> <span class="" style="font-size:12px;color:#555555;">뿔베도라치</span></a>
+					</p>
+					<div class="xans-element- xans-product xans-product-listitem ProductItemBox"><p class=" xans-record-"><strong class="title displaynone"><span class="" style="font-size:12px;color:#008BCC;font-weight:bold;">판매가</span> :</strong> <span class="" style="font-size:12px;color:#008BCC;font-weight:bold;">20,000원</span><span id="span_product_tax_type_text" style=""> </span></p>
+</div>
+					<div class="OverBtn"> <img src="//img.echosting.cafe24.com/design/skin/admin/ko_KR/btn_prd_zoom.gif"  onClick="zoom('236', '24', '1','', '');" style="cursor:pointer" alt="상품 큰 이미지 보기" /> </div>
+				</div>
+			</li>
+<li id="anchorBoxId_166" class="Item xans-record-">
+				<a href="/product/detail.html?product_no=166&cate_no=24&display_group=1" name="anchorBoxName_166" class="ImgBox_Link">
+					<div class="ImgBox">
+						<img src="//parangbada.com/web/product/medium/202611/6f44383a2bd774954e4608ffc301881d.jpeg" id="eListPrdImage166_1" alt="육각무늬쥐치" class="Thumb"/>
+						 <span class="data_price">/22000//</span>
+						<div class="SaleRate_Mark off"></div>
+					</div>
+				</a>
+				<div class="InfoBox">
+					<div class="ProductIcon">
+						<div class="icon">     </div>
+					</div>
+					<p class="ProductName">
+						<a href="/product/detail.html?product_no=166&cate_no=24&display_group=1" class=""><span class="title displaynone"><span class="" style="font-size:12px;color:#555555;">상품명</span> :</span> <span class="" style="font-size:12px;color:#555555;">육각무늬쥐치</span></a>
+					</p>
+					<div class="xans-element- xans-product xans-product-listitem ProductItemBox"><p class=" xans-record-"><strong class="title displaynone"><span class="" style="font-size:12px;color:#008BCC;font-weight:bold;">판매가</span> :</strong> <span class="" style="font-size:12px;color:#008BCC;font-weight:bold;">22,000원</span><span id="span_product_tax_type_text" style=""> </span></p>
+</div>
+					<div class="OverBtn"> <img src="//img.echosting.cafe24.com/design/skin/admin/ko_KR/btn_prd_zoom.gif"  onClick="zoom('166', '24', '1','', '');" style="cursor:pointer" alt="상품 큰 이미지 보기" /> </div>
+				</div>
+			</li>
+		</ul>
+</div>
+</div>
+
+</div>
+
+<div class="xans-element- xans-product xans-product-normalpaging UIF_Page clearboth"><p><a href="#none" class="fa-angle-double-left"></a></p>
+<p><a href="#none" class="fa-angle-left"></a></p>
+<ol>
+        <li class="xans-record-"><a href="?cate_no=24&page=1" class="this">1</a></li>
+        <li class="xans-record-"><a href="?cate_no=24&page=2" class="other">2</a></li>
+            </ol>
+<p><a href="?cate_no=24&page=2" class="fa-angle-right"></a></p>
+<p><a href="?cate_no=24&page=2" class="fa-angle-double-right"></a></p>
+</div>
+			</div>
+			<!-- //불러들인 컨텐츠 영역 -->
+			
+			<!-- 좌측 따라다니는 배너 -->
+			<!-- 비활성화 되어 있습니다. 활성화 하려면 스타일을 수정해 주세요. -->
+			<div id="banner">
+				<p><a href="#none"><img src="http://img.echosting.cafe24.com/skin/base_ko_KR/layout/img_banner1.jpg" alt=""/></a></p>
+			</div>
+			<!-- //좌측 따라다니는 배너 -->
+
+			<!-- 우측 따라다니는 퀵메뉴 -->
+			<!-- id="quick" 으로 변경하면 움직입니다. -->
+			<div id="quick_fixed">
+				<div class="xans-element- xans-layout xans-layout-productrecent UIF_Recent"><p class="prev fa-chevron-up"></p>
+<ul>
+						<li class="displaynone xans-record-"><a href="/product/detail.html##param##"><img src="about:blank" alt=""/></a></li>
+						<li class="displaynone xans-record-"><a href="/product/detail.html##param##"><img src="about:blank" alt=""/></a></li>
+											</ul>
+<p class="next fa-chevron-down"></p>
+<span class="more"><a href="/product/recent_view_product.html" class="UIF_BtnTypeD BSet_Default">more</a></span>
+</div>
+				<div class="WingBanner">
+									</div>
+			</div>
+			<!-- //우측 따라다니는 퀵메뉴 -->
+		</div>
+</div>
+<!-- //바디 레이아웃 -->
+
+<!-- 커뮤니티 레이아웃 -->
+<!-- 이 영역은 모든 페이지 하단에 노출되는 커뮤니티 영역입니다. -->
+<div id="UIF_CommWrap" class="clearboth">
+	<div class="UIF_InnerWrap">
+		<h2 class="CommTitle">Shop Community</h2>
+		<div class="CommSection">
+			<!-- 게시판 -->
+			<div class="CommBoard">
+				<span class="CommIcon fa-paper-plane"></span>
+				<h3>News &amp; Event
+				</h3><p class="Comment">쇼핑몰 이벤트 소식입니다.
+				</p><table border="1" summary="">
+					<caption>소식및이벤트</caption>
+									</table>
+				<p class="more"><a href="/board/free/list.html?board_no=2" class="UIF_BtnTypeA BSet_Black01">더보기</a></p>
+			</div>
+			<!-- //게시판 -->
+
+			<!-- FAQ 게시판 -->
+			<div class="CommBoard">
+				<span class="CommIcon fa-quote-right"></span>
+				<h3>FAQ
+				</h3><p class="Comment">자주묻는 질문 답변입니다
+				</p><table border="1" summary="">
+					<caption>FAQ</caption>
+									</table>
+				<p class="more"><a href="/board/free/list.html?board_no=3" class="UIF_BtnTypeA BSet_Black01">더보기</a></p>
+			</div>
+			<!-- //FAQ 게시판 -->
+
+			<!-- 고객센터 -->
+			<div class="CommInfo">
+				<span class="CommIcon fa-barcode"></span>
+				<h3>Customer Service
+				</h3><p class="Comment">항상 고객님이 최우선입니다
+				</p><div class="xans-element- xans-layout xans-layout-info CustomorInfo "><ul class="TypeA">
+						<li class="ShopTel"><span>010-2014-7001</span></li>
+						<li><span class="fa-fax">FAX </span></li>
+					</ul>
+<ul class="TypeB">
+						<li><span class="fa-clock-o">평일 am 10:00 ~ pm 06:30
+주말 및 공휴일은 쉽니다.</span></li>
+						<li><span class="fa-check-square-o">국민은행 1234-12345-1234456</span></li>
+						<li><span class="fa-blank">국민은행 1234-12345-1234456</span></li>
+						<li><span class="fa-blank">예금주 : 홍길동</span></li>
+					</ul>
+</div>
+				<div class="CommSNS">
+					<a href="#"><img src="/UI_FANDANGO/img/uif_sns_facebook.png"/></a>
+					<a href="#"><img src="/UI_FANDANGO/img/uif_sns_twitter.png"/></a>
+					<a href="#"><img src="/UI_FANDANGO/img/uif_sns_instagram.png"/></a>
+					<a href="#"><img src="/UI_FANDANGO/img/uif_sns_naverblog.png"/></a>
+					<a href="#"><img src="/UI_FANDANGO/img/uif_sns_kakaostroy.png"/></a>
+				</div>
+			</div>
+			<!-- //고객센터 -->
+		</div>
+	</div>
+</div>
+<!-- //커뮤니티 레이아웃 -->
+
+<!-- 하단풋터 레이아웃 -->
+<!-- 이 영역은 카피라이트가 나오는 제일 하단 영역입니다. -->
+<div id="UIF_FooterWrap" class="UIF_FooterWrap clearboth">
+	<div class="UIF_InnerWrap">
+		<div class="xans-element- xans-layout xans-layout-footer"><ul class="FooterUtil">
+				<li><a href="/index.html">홈</a></li>
+				<li><a href="/shopinfo/company.html">회사소개</a></li>
+				<li><a href="/member/agreement.html">이용약관</a></li>
+				<li><a href="/member/privacy.html">개인정보취급방침</a></li>
+				<li><a href="/shopinfo/guide.html">이용안내</a></li>
+			</ul>
+<div class="ComInfo">
+				<ul>
+					<li>법인명(상호) : 펀펫</li>
+					<li>대표자(성명) : 박아람</li>
+					<li>사업자등록번호 : [867-04-00468]</li>
+					<li>통신판매업 신고 : 2016-경남통영-0108 <span><a href="#none" onclick="window.open('http://www.ftc.go.kr/bizCommPop.do?wrkr_no=8670400468', 'bizCommPop', 'width=750, height=950;');return false;">[사업자정보확인]</a></span>
+</li>
+				</ul>
+				<ul class="">
+					<li>전화 : 010-2014-7001</li>
+					<li>팩스 : </li>
+					<li>이메일 : <a href="mailto:funpet@naver.com">funpet@naver.com</a>
+</li>
+					<li>주소 : 53025 경상남도 통영시 용남면 견내량로 24-19 </li>
+				</ul>
+				<ul class="">
+					<li>개인정보관리책임자 : <a href="mailto:funpet@naver.com">박아람(funpet@naver.com)</a>
+</li>
+				</ul>
+			</div>
+<p class="copyright">Copyright © 2015 <strong>파랑바다</strong>. All rights reserved.</p>
+</div>
+	</div>
+</div>
+<!-- //하단풋터 레이아웃 -->
+
+<!-- 탑 링크 -->
+<button id="UIF_TopLink" class="UIF_TopLink fa-arrow-up"></button>
+<!-- //탑 링크 -->
+
+<!-- 상품상세 이미지 크게보기 -->
+<!-- 이 기능은 상품상세 페이지에서 이미지를 클릭할 경우 확대된 이미지를 나타내기 위한 모달 기능입니다. -->
+<div class="md-modal md-effect-5" id="modal-2">
+	<div class="md-content">
+		<div class="md-zoomwrap">
+			<div class="md-zoomimg"><img src="" id="uifBigImgZoom"/></div>
+		</div>
+		<a class="md-close">CLOSE</a>
+	</div>
+</div>
+<div class="md-overlay"></div>
+<!-- //상품상세 이미지 크게보기 -->
+
+<!-- 참고: 결제를 위한 필수 영역 -->
+<div id="progressPaybar" style="display:none;">
+    <div id="progressPaybarBackground" class="layerProgress"></div>
+    <div id="progressPaybarView">
+        <div class="box">
+            <p class="graph">
+                <span><img src="http://img.echosting.cafe24.com/skin/base_ko_KR/layout/txt_progress.gif" alt="현재 결제가 진행중입니다."/></span>
+                <span><img src="http://img.echosting.cafe24.com/skin/base_ko_KR/layout/img_loading.gif" alt=""/></span>
+            </p>
+            <p class="txt">
+                본 결제 창은 결제완료 후 자동으로 닫히며,결제 진행 중에 본 결제 창을 닫으시면<br/>
+                주문이 되지 않으니 결제 완료 될 때 까지 닫지 마시기 바랍니다.
+            </p>
+        </div>
+    </div>
+</div>
+<!-- //참고 -->
+
+
+<!-- 전체 메뉴 -->
+<!-- 이 영역을 쇼핑몰 전체 메뉴가 출력되는 영역입니다. -->
+<!-- 상품 카테고리, 게시판 목록은 관리자와 연동되며, 다른 항목은 코드 수정을 통해 수정하실 수 있습니다. -->
+<nav class="UIF_PushMenu" id="UIF_PushMenu">
+	<div class="UIF_PushMenu_Wrap">
+	<div class="UIF_PushMenu_innerWrap">
+		<div class="UIF_PushMenu_Title">
+			<a href="/">HOME</a>
+			<span id="UIF_PushMenu_Close2" class="fa-close topclose"></span>
+		</div>
+		<div class="xans-element- xans-layout xans-layout-category UIF_PushMenu_Contents"><!-- 상품카테고리 : 관리자와 연동됨 -->
+<ul id="CateAll_1" class="CateAll_1">
+				<li class="xans-record-"><a href="/product/list.html?cate_no=24">토종해수어</a></li>
+				<li class="xans-record-"><a href="/product/list.html?cate_no=50">토종산호</a></li>
+				<li class="xans-record-"><a href="/product/list.html?cate_no=25">토종무척추생물</a></li>
+<li class="xans-record-"><a href="/product/list.html?cate_no=26">해초</a></li>
+<li class="xans-record-"><a href="/product/list.html?cate_no=48">아크릴수조</a></li>
+<li class="xans-record-"><a href="/product/list.html?cate_no=27">장비·용품</a></li>
+<li class="xans-record-"><a href="/product/list.html?cate_no=28">개인결제창</a></li>
+			</ul>
+<!-- 마이샵 : 로그인 전 -->
+<ul class="xans-element- xans-layout xans-layout-statelogoff GroupAll "><li class="Title"><a href="/myshop/index.html">MY SHOP</a></li>
+<li><a href="/member/login.html"><span>로그인</span></a></li>
+<li><a href="/member/join.html"><span>회원가입</span></a></li>
+<li><a href="/order/basket.html">장바구니 <span class="BasketCount displaynone">건</span></a></li>
+<li><a href="/myshop/order/list.html">주문조회</a></li>
+</ul>
+<!-- 마이샵 : 로그인 후 -->
+<!-- 커뮤니티 : 관리자와 연동됨 -->
+<ul class="xans-element- xans-layout xans-layout-boardinfo GroupAll"><li class="Title"><a href="/board/index.html">COMMUNITY</a></li>
+<li class="xans-record-"><a href="/board/free/list.html?board_no=1">공지사항</a></li>
+<li class="xans-record-"><a href="/board/free/list.html?board_no=2">뉴스/이벤트</a></li>
+<li class="xans-record-"><a href="/board/free/list.html?board_no=3">이용안내 FAQ</a></li>
+<li class="xans-record-"><a href="/board/product/list.html?board_no=4">상품 사용후기</a></li>
+<li class="xans-record-"><a href="/board/product/list.html?board_no=6">상품 Q&A</a></li>
+<li class="xans-record-"><a href="/board/free/list.html?board_no=5">자유게시판</a></li>
+<li class="xans-record-"><a href="/board/free/list.html?board_no=1002">자유게시판2</a></li>
+<li class="xans-record-"><a href="/board/gallery/list.html?board_no=8">갤러리</a></li>
+<li class="xans-record-"><a href="/board/free/list.html?board_no=7">자료실</a></li>
+</ul>
+<!-- 회사정보 -->
+<ul class="GroupAll">
+				<li class="Title"><a href="/shopinfo/company.html">COMPANY</a></li>
+				<li><a href="/shopinfo/company.html">회사소개</a></li>
+				<li><a href="/member/agreement.html">이용약관</a></li>
+				<li><a href="/member/privacy.html">개인정보취급방침</a></li>
+				<li><a href="/shopinfo/guide.html">이용안내</a></li>
+			</ul>
+<!-- 배너 : 고객센터 -->
+<ul class="BannerAll">
+				<li>
+					<div>
+						<h4 class="fa-comments">고객센터</h4>
+						<section>
+							<p>업무시간</p>
+							<p>평일 오전 11시 ~ 오후 7시</p>
+							<p>주말 및 공휴일은 쉽니다.</p>
+						</section>
+						<section>
+							<p>대표전화</p>
+							<p>070-0000-0000</p>
+						</section>
+					</div>
+				</li>
+			</ul>
+<!-- 배너 : 계좌정보 -->
+<ul class="BannerAll">
+				<li>
+					<div>
+						<h4 class="fa-bank">계좌정보</h4>
+						<section>
+							<p>국민은행 / 홍길동</p>
+							<p>1234-123456-123456</p>
+						</section>
+						<section>
+							<p>우리은행 / 홍길동</p>
+							<p>1234-123456-123456</p>
+						</section>
+					</div>
+				</li>
+			</ul>
+<!-- 배너 : 배송추척 -->
+<ul class="BannerAll">
+				<li>
+					<div>
+						<h4 class="fa-truck">배송추척</h4>
+						<section>
+							<p>택배사 : CJ대한통운</p>
+							<p>1588-1255</p>
+						</section>
+						<section>
+							<a href="https://www.doortodoor.co.kr/main/" target="_blank"><img src="/UI_FANDANGO/img/ship_cj.png"/></a>
+						</section>
+					</div>
+				</li>
+			</ul>
+</div>
+		<div class="UIF_PushMenu_Button"><button id="UIF_PushMenu_Close" class="fa-close">CLOSE</button></div>
+	</div>
+	</div>
+</nav>
+<!-- //전체 메뉴 -->
+
+<!-- 글로벌 메뉴 작동 코드 -->
+<script src="/UI_FANDANGO/js/uif_classie.js"></script>
+<script src="/UI_FANDANGO/js/uif_TooltipMenu.js"></script>
+<script>
+	var menu = new cbpTooltipMenu( document.getElementById( 'Category_Menu' ) );
+</script>
+<!-- //글로벌 메뉴 작동 코드 -->
+
+<span itemscope="" itemtype="https://schema.org/Organization">
+<link itemprop="url" href="https://parangbada.com">
+</span>
+<script type="text/javascript" src="/app/Eclog/js/cid.generate.js?vs=3d0b473968a0ec4ec41e3bf59df3aa51&u=funpet.1"></script>
+<script type="text/javascript" src="/app/Manage/js/inflowbeacon.js?vs=3d0b473968a0ec4ec41e3bf59df3aa51&u=funpet.1"></script>
+<script>        (function (i, s, o, g) {
+            var a = s.createElement(o), m = s.getElementsByTagName(o)[0];
+            var initialized = false;
+            var interval = null;
+            var startRequested = false;
+            var startConsent = null;
+
+            function safeInit() {
+              if (initialized) return;
+              if (typeof i.initCaWebAnalytics === 'function') {
+                if (window.caWaitConsent === true && !startRequested) return;
+                var params = {"mid":"funpet","stype":"e","domain":"","shop_no":1,"lang":"ko_KR","mobile_flag":"F","send_endpoint":"https://ca-log.cafe24data.com","path_role":"PRODUCT_LIST","category_no":24,"category_name":"토종해수어"};
+                if (startConsent) params.consent = startConsent;
+                try {
+                  i.initCaWebAnalytics(params);
+                  initialized = true;
+                } finally {
+                  if (interval) clearInterval(interval);
+                  a.onload = a.onreadystatechange = a.onerror = null;
+                }
+              }
+            }
+
+            a.onload = a.onreadystatechange = function () {
+              if (!a.readyState || a.readyState === 'loaded' || a.readyState === 'complete') {
+                safeInit();
+              }
+            };
+
+            a.onerror = function () {
+              if (interval) { clearInterval(interval); interval = null; }
+              a.onload = a.onreadystatechange = a.onerror = null;
+            };
+
+            function startPolling() {
+              interval = setInterval(safeInit, 200);
+              setTimeout(function () {
+                if (interval) { clearInterval(interval); interval = null; }
+              }, 10000);
+            }
+
+            window.startCaWebAnalytics = function (options) {
+              try {
+                if (initialized) return;
+                startRequested = true;
+                startConsent = (options && typeof options.consent === 'string') ? options.consent : null;
+                safeInit();
+                if (!initialized && !interval) {
+                  startPolling();
+                }
+              } catch (e) {}
+            };
+
+            startPolling();
+
+            safeInit();
+
+            a.async = 1;
+            a.setAttribute('crossorigin', 'anonymous');
+            a.src = g;
+            m.parentNode.insertBefore(a, m);
+        })(window, document, 'script', "//optimizer.poxo.com/ca2/analytics.js?v=20261119");</script>
+<script type="text/javascript" src="/ind-script/i18n.php?v=2611181523&lang=ko_KR&domain=front&type=" charset="utf-8"></script>
+
+<script src="/ind-script/optimizer.php?filename=vVldU-s2EH0nfu3vMExvO30lSWmZSwpDuOVZlteJsKRV9UHw_fVdO4ZLPpxYTtphSGxrz64sn909cgrLFKzQlqkFh8FySF9cKq5-08mL-6nYHQ3CMF6mL_8EsFX79XPya3LZyx7ePFjNpGsvJByxFDAMG6yMmGQCPCl0JEAjR11IwX0E8Cr5Qn8RgWjUo21WwVhcEGrjaeTMgxcKUoUKtE-Bz5qDZ-GXT9-nzLNECX0ULUVGtvBEx122zlihfdHpCnmoA9-gVRPU3qKUYLusH2Rw18aMrcgXnRGDF7JrrLDY3O2FQ0l2qC88mgspNFxkTOvuyGsgR6VQH7Z5Y5rYrolYxoI_5rGx9qCMpHX8bMqMSWeYCQnp4yfUegY799hhrTAPdMmthOnjvAia14uSkl0eiKBqi0J9cTsBiSjptzVPPwMl-15JZHkPUxU8q2PcZw7s6-aydkAMyqoQ8ggZcihYkL6-NaeY9eMPHsSXj2whGtD_X7hySkHtaH3cMDwwJ_RiGFaBZ3ldMraYMl-i2XggN82Cf2Ulw7SsPx_EG8jdbD4AfoZMcZNSPLOVWwdAkyZpvu3JmQ7AFLKw6Gk7I_IIR2N3wvmemEcowILmMAm2_q4erOB9l2BClWKBtoqI54BZvuyRMp4VRfVe-o8ywciwEFS_XpkURAC074z4uJDQAXMDndVE07nbdUoeDDEdzu13CdLAfzTnJdO57FlXItxSJRT0xM7slaqmP3EhJHJGbaLErur7I9pxWk7Ilc6ZTb8kvySXaUHN0gheRkHl1aXems6BjJk3GVMPULdpGs-7o54O_oJVeidKSMcWV-RkwvgSYrGTHb3RH_VeJiLQj_AqYOWZLNvDCQbtIxzQ_8NaAkQUpxrYMvDFRd3tZ9QHV_tP9V7qMgJxbxqN8_ubt6yBN-fN6RxljsGfx1lMLzji6laxxZlcTYUjjVoJ0qonO7wlJ3OSGxLmIKGRjueapCV3Y-ZKONPDuAk6b4XR6c6elYt39OEiuhjsOtCnxB8LnZ8An_ZXiPvgf6_bxRZVuop-K6vSWpeNzHZC9ULx9mxU0NaU-WFRTwOH_op1s_pex-bUD-jcIy-HdZzWw7CwTb-N4EiLI6numZDpONTyii4q3HfrY2Q23_BCV5OsvhpjWlGRDxnEQALnMeaZ3LP8hwAWDFofg5B1a1bNLr5Lmy29IrHjhRfgumwmtjIev8KOwJgxTV1n8wVB_chGjnbwMFqEPYu-B8Ncpfn6M9Jagcp294ZHQPc2B8t31c4R2LrXDMWZfa2-F7Ij145gSc_Rxil-tjPiyh4lcQQ1JWo6ERvrmTbT-9RjDxjfJ1eP4EgwQDTosQGVUNGeKB-EfUKS2ZMB8214GksZ0FCIYRS9Y1V0vD8sy2PJch08UqcUvAFT0V_FcrR-D_OAJpjYpAiOQoOllHoV8Ys7Xb8_nC-FMaQUr_OcqqSLnXxV99E2qYfQYsPBgPRpaPWnqH80qAbTssU_sewEdL05GHoDazFwqwuM5YBkQrFMQnR0w_zSooTR3vcZPULfbb3_7oCY3gV_3f5GEhdC9zB3q4SzQz-6WBI9cCPeaPxf&type=js&k=f2c8fcf51d4c37937be2f3e7bbbc0ca4694874a7&t=1794874852" ></script><script src="/ind-script/optimizer_user.php?filename=jZBLDsIwDEQPELacIxI3qMRHbMqKAxjHDWnzgTgB9fakqGxQKnVlS_PGMzIrEorYaC95MH4ne5YuqGxJPmKZmH5TMFnCxAQR75uet_xvtTCGnOQN2OB057tUySJicC74JXWuMF98ZoODeBl6V_nrWRybdt-0p8vkzaYTy9EVGCGRDnFcy5dyYA9dN31jrYfBUiw5DmJBdLF9AA&type=js&k=23e4917e39cfcfa543ffd143a9fbf44af2a38202&t=1473807891&user=T" ></script>
+<script type="text/javascript">
+var sIsFrontDesignChangeRequired = 'F';
+var sYtshopping = 'F';
+var sIsYoutubeShops = 'F';
+var sIsValidChRef = 'F';
+var sChRef = '';
+var sIsDropshipping = 'F';
+if (sIsValidChRef === 'T') {
+sessionStorage.setItem('ch_ref', sChRef);
+}
+// ch_ref 존재 여부 체크
+CAFE24.hasChRef = function() {
+if (sIsValidChRef === 'T' && sessionStorage.getItem('ch_ref')) {
+return true;
+}
+return false;
+}
+// ch_ref 데이터 조회
+CAFE24.getChRefData = function() {
+if (sIsValidChRef === 'T') {
+return sessionStorage.getItem('ch_ref');
+}
+}
+// 프론트 디자인 변경이 필요한지 여부 반환
+CAFE24.checkChannelUI = function() {
+// [ECHOSTING-598429] 드롭쉬핑은 항상 전체 UI 노출
+if (sIsDropshipping === 'T') {
+return false;
+}
+if ((sIsFrontDesignChangeRequired === 'T' && sessionStorage.getItem('ch_ref')) || sIsYoutubeShops === 'T') {
+return true;
+} else {
+return false;
+}
+}
+// 파라미터에 ch_ref 추가
+CAFE24.attachChRef = function(sUrl) {
+if (sUrl) {
+var sChRef = CAFE24.getChRefData();
+if (sChRef) {
+var sSeparator = (sUrl.includes('?')) ? '&' : '?';
+sUrl += sSeparator + 'ch_ref=' + sChRef;
+}
+}
+return sUrl;
+}
+var sIsCheckout = 'F';
+var sCheckoutToken = '';
+if (sIsCheckout === 'T') {
+sessionStorage.setItem('checkoutToken', sCheckoutToken);
+} else {
+sessionStorage.removeItem('checkoutToken');
+}
+CAFE24.getCheckoutToken = function() {
+if (sIsCheckout === 'T') {
+return sessionStorage.getItem('checkoutToken');
+}
+}
+CAFE24.attachCheckoutParam = function(sUrl) {
+if (sUrl) {
+var sCheckoutToken = CAFE24.getCheckoutToken();
+if (sCheckoutToken) {
+var sSeparator = (sUrl.includes('?')) ? '&' : '?';
+sUrl += sSeparator + 'checkoutToken=' + sCheckoutToken;
+}
+}
+return sUrl;
+}
+CAFE24.MOBILE_WEB = false; var mobileWeb = CAFE24.MOBILE_WEB;
+try {
+var isUseLoginKeepingSubmit = false;
+// isSeqNoKeyExpiretime
+function isSeqNoKeyExpiretime(iExpiretime)
+{
+var sDate = new Date();
+var iNow = Math.floor(sDate.getTime() / 1000);
+// 유효시간 확인
+if (iExpiretime > iNow) {
+return false;
+}
+return true;
+}
+function isUseLoginKeeping()
+{
+// 디바이스 확인
+if (EC_MOBILE_DEVICE === false) {
+return;
+}
+// 로그인 여부
+var isLogin = document.cookie.match(/(?:^| |;)iscache=F/) ? true : false
+if (isLogin) {
+return;
+}
+var sLoginKeepingInfo = localStorage.getItem('use_login_keeping_info');
+var iSeqnoExpiretime;
+var iSeqNoKey;
+if (sLoginKeepingInfo == null) {
+iSeqnoExpiretime = localStorage.getItem('seq_no_key_expiretime');
+iSeqNoKey = localStorage.getItem('seq_no_key');
+// 유효시간, key 값 확인
+if (iSeqnoExpiretime === null || iSeqNoKey === null) {
+return;
+}
+} else {
+var oLoginKeepingInfo = JSON.parse(sLoginKeepingInfo);
+iSeqNoKey = oLoginKeepingInfo.seq_no_key;
+iSeqnoExpiretime = oLoginKeepingInfo.seq_no_key_expiretime;
+if (isNaN(iSeqNoKey) === true || isNaN(iSeqnoExpiretime) === true) {
+return;
+}
+}
+if (isSeqNoKeyExpiretime(iSeqnoExpiretime) === false) {
+return;
+}
+useLoginKeepingSubmit();
+}
+function findGetParamValue(paramKey)
+{
+var result = null,
+tmp = [];
+location.search.substr(1).split('&').forEach(function (item) {
+tmp = item.split('=');
+if (tmp[0] === paramKey) result = decodeURIComponent(tmp[1]);
+});
+return result;
+}
+function useLoginKeepingSubmit()
+{
+var iSeqnoExpiretime;
+var iSeqNoKey;
+var sUseLoginKeepingIp;
+var sLoginKeepingInfo = localStorage.getItem('use_login_keeping_info');
+if (sLoginKeepingInfo == null) {
+iSeqnoExpiretime = localStorage.getItem('seq_no_key_expiretime');
+iSeqNoKey = localStorage.getItem('seq_no_key');
+} else {
+var oLoginKeepingInfo = JSON.parse(sLoginKeepingInfo);
+iSeqNoKey = oLoginKeepingInfo.seq_no_key;
+iSeqnoExpiretime = oLoginKeepingInfo.seq_no_key_expiretime;
+sUseLoginKeepingIp = oLoginKeepingInfo.use_login_keeping_ip;
+}
+var oForm = document.createElement('form');
+oForm.method = 'post';
+oForm.action = '/exec/front/member/LoginKeeping';
+document.body.appendChild(oForm);
+var oSeqNoObj = document.createElement('input');
+oSeqNoObj.name = 'seq_no_key';
+oSeqNoObj.type = 'hidden';
+oSeqNoObj.value = iSeqNoKey;
+oForm.appendChild(oSeqNoObj);
+oSeqNoObj = document.createElement('input');
+oSeqNoObj.name = 'seq_no_key_expiretime';
+oSeqNoObj.type = 'hidden';
+oSeqNoObj.value = iSeqnoExpiretime;
+oForm.appendChild(oSeqNoObj);
+var returnUrl = findGetParamValue('returnUrl');
+if (returnUrl == '' || returnUrl == null) {
+returnUrl = location.pathname + location.search;
+}
+oSeqNoObj = document.createElement('input');
+oSeqNoObj.name = 'returnUrl';
+oSeqNoObj.type = 'hidden';
+oSeqNoObj.value = returnUrl;
+oForm.appendChild(oSeqNoObj);
+if (sUseLoginKeepingIp != undefined) {
+oSeqNoObj = document.createElement('input');
+oSeqNoObj.name = 'use_login_keeping_ip';
+oSeqNoObj.type = 'hidden';
+oSeqNoObj.value = sUseLoginKeepingIp;
+oForm.appendChild(oSeqNoObj);
+}
+oForm.submit();
+isUseLoginKeepingSubmit = true;
+}
+isUseLoginKeeping();
+} catch(e) {
+}
+window.CAFE24=window.CAFE24||{};CAFE24.WEBMCP_Q=CAFE24.WEBMCP_Q||[];CAFE24.WEBMCP_Q.push(["init",{"isLogin":false,"shopNo":1,"mallPrefix":"cafe24_funpet_1","pageType":""}]);
+var bUseElastic = false;
+var sSearchBannerUseFlag = 'F';
+if (typeof CAFE24.SHOP_FRONT_NEW_LIKE_COMMON !== "undefined") {CAFE24.SHOP_FRONT_NEW_LIKE_COMMON.init({"bIsUseLikeProduct":false,"bIsUseLikeCategory":false});}
+if (typeof CAFE24.SHOP_FRONT_REVIEW_TALK_REVIEW_COUNT !== "undefined") {CAFE24.SHOP_FRONT_REVIEW_TALK_REVIEW_COUNT.bIsReviewTalk = 'F';}
+CAFE24.SHOP_CURRENCY_INFO = {"1":{"aShopCurrencyInfo":{"currency_code":"KRW","currency_no":"410","currency_symbol":"\uffe6","currency_name":"South Korean won","currency_desc":"\uffe6 \uc6d0 (\ud55c\uad6d)","decimal_place":0,"round_method_type":"F"},"aShopSubCurrencyInfo":null,"aBaseCurrencyInfo":{"currency_code":"KRW","currency_no":"410","currency_symbol":"\uffe6","currency_name":"South Korean won","currency_desc":"\uffe6 \uc6d0 (\ud55c\uad6d)","decimal_place":0,"round_method_type":"F"},"fExchangeRate":1,"fExchangeSubRate":null,"aFrontCurrencyFormat":{"head":"","tail":"\uc6d0"},"aFrontSubCurrencyFormat":{"head":"","tail":""},"bPresentmentEnabled":false,"aPresentmentCurrencyInfo":null,"fExchangePresentmentRate":null,"aFrontPresentmentCurrencyFormat":null,"bGlobaleEnabled":false}}; var SHOP_CURRENCY_INFO = CAFE24.SHOP_CURRENCY_INFO;
+if (typeof CAFE24.SHOP_FRONT_NEW_OPTION_COMMON !== "undefined") {CAFE24.SHOP_FRONT_NEW_OPTION_COMMON.initObject();}
+if (typeof CAFE24.SHOP_FRONT_NEW_OPTION_BIND !== "undefined") {CAFE24.SHOP_FRONT_NEW_OPTION_BIND.initChooseBox();}
+if (typeof CAFE24.SHOP_FRONT_NEW_OPTION_DATA !== "undefined") {CAFE24.SHOP_FRONT_NEW_OPTION_DATA.initData();}
+var basket_result = '/product/add_basket.html';
+var basket_option = '/product/basket_option.html';
+var max_comp_number = 20;
+var sComparePageUrl = "/product/compare.html";
+var bIsUseSpread = false;
+var sIsSecret = false;
+var iBoardNo = "2";
+var bIsUseSpread = false;
+var sIsSecret = false;
+var iBoardNo = "3";
+var sMileageName = '적립금';
+var sMileageUnit = '[:PRICE:]원';
+var sDepositName = '예치금';
+var sDepositUnit = '원';
+</script></body>
+</html>

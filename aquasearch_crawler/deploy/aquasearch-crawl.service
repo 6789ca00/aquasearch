@@ -1,0 +1,13 @@
+[Unit]
+Description=AquaSearch 쇼핑몰 전체 수집 + 보고서 메일
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=ubuntu
+WorkingDirectory=/home/ubuntu/aquasearch_crawler
+ExecStart=/home/ubuntu/aquasearch_crawler/deploy/run_crawl.sh
+# 73곳 수집이 몇 시간 걸려도 끊지 않되, 멈춘 채 하루를 넘기지는 않게
+TimeoutStartSec=6h
+Nice=10

@@ -14,7 +14,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "Aquasearch",
-  description: "수족관 상품 한 번에 검색",
+  description: "수족관 상품을 한 번에 검색",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
