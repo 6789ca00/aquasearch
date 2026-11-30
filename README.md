@@ -711,4 +711,5 @@ aquasearch_crawler/        크롤러 (Python)
   crawlers/                사이트별 크롤러
   common/                  normalize, validate, upsert
   tests/                   실제 HTML fixture 기반 파서 테스트
+  tools/                   분류 조사, 주소 이전, 쇼핑몰별 실제 수집 확인(live_check)
 ```
