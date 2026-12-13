@@ -8,6 +8,9 @@ Type=oneshot
 User=ubuntu
 WorkingDirectory=/home/ubuntu/aquasearch_crawler
 ExecStart=/home/ubuntu/aquasearch_crawler/deploy/run_crawl.sh
-# 73곳 수집이 몇 시간 걸려도 끊지 않되, 멈춘 채 하루를 넘기지는 않게
-TimeoutStartSec=6h
+# 성공하든 실패하든 시간을 넘기든 끝나면 VM 을 끈다 (+ 는 root 로 실행)
+# setup_server.sh --power-off 일 때만 남고, 아니면 설치할 때 지운다
+ExecStopPost=+/home/ubuntu/aquasearch_crawler/deploy/power_off.sh
+# 보통 1시간 35분쯤 걸린다. 멈춰 있으면 3시간에서 끊어 요금이 계속 나가지 않게
+TimeoutStartSec=3h
 Nice=10

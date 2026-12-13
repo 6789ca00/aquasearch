@@ -2,10 +2,12 @@
 Description=AquaSearch 수집을 매일 새벽 4시(한국 시간)에 실행
 
 [Timer]
+# 클라우드 VM 이면 클라우드 일정이 03:40 에 켠다 (GCP 는 최대 15분 늦게 켜질 수 있다).
+# 수집하는 요일은 그 일정이 정한다. 늘 켜져 있는 미니PC 면 매일 돈다
 OnCalendar=*-*-* 04:00:00 Asia/Seoul
-# 인스턴스가 꺼져 있어 놓친 실행은 켜진 뒤 바로 한 번 돌린다
-Persistent=true
-RandomizedDelaySec=5min
+AccuracySec=1s
+# 낮에 점검하려고 켰을 때 놓친 수집이 바로 시작되고 VM 이 꺼지는 일을 막는다
+Persistent=false
 
 [Install]
 WantedBy=timers.target
