@@ -28,7 +28,13 @@ export CRAWL_LOG_FILE="$LOG_FILE"
 
 PYTHON="$APP_DIR/.venv/bin/python"
 
-"$PYTHON" main.py all 2>&1 | tee "$LOG_FILE"
+# medifish, jdaqua 는 화면 있는 크롬을 띄운다. 서버에는 화면이 없으므로 가상 화면(Xvfb)을 쓴다
+DISPLAY_WRAPPER=()
+if [ -z "${DISPLAY:-}" ] && command -v xvfb-run >/dev/null; then
+    DISPLAY_WRAPPER=(xvfb-run -a)
+fi
+
+"${DISPLAY_WRAPPER[@]}" "$PYTHON" main.py all 2>&1 | tee "$LOG_FILE"
 status=${PIPESTATUS[0]}
 
 if [ "$status" -ne 0 ]; then
